@@ -158,15 +158,14 @@ RULES:
 // low thinking level, timing log per call. Signature-safe: contents are
 // always passed through verbatim (thought_signature preserved).
 async function geminiCall(genai, { model, contents, systemPrompt, tools, useTools, round }) {
-  const cfg = {
-    systemInstruction: systemPrompt,
-    ...(useTools ? { tools, toolConfig: { functionCallingConfig: { mode: 'AUTO' } } }
-                 : { toolConfig: { functionCallingConfig: { mode: 'NONE' } } }),
-    abortSignal: AbortSignal.timeout(CALL_TIMEOUT_MS),
-    thinkingConfig: { thinkingLevel: 'low' }
-  };
   const run = async (m, withThinking) => {
-    const c = withThinking ? cfg : { ...cfg, thinkingConfig: undefined };
+    const c = {
+      systemInstruction: systemPrompt,
+      ...(useTools ? { tools, toolConfig: { functionCallingConfig: { mode: 'AUTO' } } }
+                   : { toolConfig: { functionCallingConfig: { mode: 'NONE' } } }),
+      abortSignal: AbortSignal.timeout(CALL_TIMEOUT_MS), // fresh per attempt
+      ...(withThinking ? { thinkingConfig: { thinkingLevel: 'low' } } : {})
+    };
     return genai.models.generateContent({ model: m, contents, config: c });
   };
   const t0 = Date.now();
