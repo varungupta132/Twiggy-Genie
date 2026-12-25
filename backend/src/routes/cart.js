@@ -261,4 +261,13 @@ router.delete('/items/:itemId', authenticateToken, async (req, res) => {
   res.json({ message: 'Item removed', ...cartPayload(cart, items) });
 });
 
+/** Save restrictions stated in chat, even when nothing is being added. */
+async function addRestrictions(userId, incoming) {
+  const db = getDb();
+  const cart = await getOrCreateCart(db, userId);
+  const merged = mergeRestrictions(parseRestrictions(cart.restrictions), incoming);
+  await db.execute({ sql: 'UPDATE carts SET restrictions=? WHERE id=?', args: [JSON.stringify(merged), cart.id] });
+}
+
 module.exports = router;
+module.exports.addRestrictions = addRestrictions;

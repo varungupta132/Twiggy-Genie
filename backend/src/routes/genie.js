@@ -33,6 +33,7 @@ const { StreamableHTTPClientTransport } = require('@modelcontextprotocol/sdk/cli
 const { authenticateToken } = require('../middleware/auth');
 const { normalizeAllergen } = require('../middleware/guardrails');
 const { getDb, rowToObj } = require('../db/schema');
+const { addRestrictions } = require('./cart');
 
 const router = express.Router();
 
@@ -73,7 +74,7 @@ function extractStatedRestrictions(text) {
   for (const a of hit) out.push({ type: 'allergen', value: normalizeAllergen(a) });
   if (/\b(veg(?:etarian)?\s+(only|today|for\s+now)|i'?m\s+vegetarian|vegetarian\s+today)\b/.test(lower)) out.push({ type: 'diet', value: 'veg' });
   if (/\bjain\b/.test(lower)) out.push({ type: 'diet', value: 'jain' });
-  const m = lower.match(/(?:under|below|less than|up to|max(?:imum)?|budget(?:\s+of)?|within)\s*[₹rs]*\s*(\d{2,5})/);
+  const m = lower.match(/(?:under|below|less than|up to|max(?:imum)?|budget(?:\s+of)?|within)\s*[₹rs.]*\s*(\d{2,5})(?!\d|\s*-?\s*(?:min|mnt|hour|hr|km))/);
   if (m) out.push({ type: 'budget', value: parseInt(m[1], 10) });
   return out;
 }
@@ -276,6 +277,7 @@ async function runTurn(userId, bearerToken, message, emit) {
 
     const systemPrompt = await systemPromptFor(userId);
     const statedRestrictions = extractStatedRestrictions(message);
+    if (statedRestrictions.length) await addRestrictions(userId, statedRestrictions);
 
     let contents = [...session.history.slice(-6), { role: 'user', parts: [{ text: message }] }];
     let finalText = '';

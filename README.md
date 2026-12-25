@@ -165,7 +165,7 @@ Content-Type: application/json
 
 ### Using with MCP Inspector
 ```bash
-npx @modelcontextprotocol/inspector http://localhost:3002/mcp
+npx @modelcontextprotocol/inspector http://localhost:3001/mcp
 # In the inspector UI: add header  Authorization: Bearer <token>
 ```
 
@@ -175,7 +175,7 @@ Add to `claude_desktop_config.json`:
 {
   "mcpServers": {
     "twiggy": {
-      "url": "http://localhost:3002/mcp",
+      "url": "http://localhost:3001/mcp",
       "headers": { "Authorization": "Bearer <your-token>" }
     }
   }
@@ -217,37 +217,9 @@ All 5 guardrails are enforced in backend code **before any database write**. The
 
 ---
 
-## Eval Results (M6)
+## Eval Results (M6) — honest status
 
-Run the eval suite (requires backend on `:3001`):
-```bash
-cd evals && node run_evals.js
-```
-
-**Last run results:**
-
-```
-🧪  Twiggy Genie — Eval Suite (40 intents)
-══════════════════════════════════════════
-Total intents   :  40
-Passed          :  40 ✅
-Failed          :   0 ❌
-Pass rate       :  100.0 %
-Avg tool calls  :  5.0
-Avg latency     :  231 ms
-Est. cost       :  $0.00  (no LLM calls)
-
-CHECK BREAKDOWN:
-  ✅ no_allergen              27/27 pass
-  ✅ diet_ok                  12/12 pass
-  ✅ confirm_before_order      7/7  pass
-  ✅ max_total                 9/9  pass  (1 skipped — no dish under ₹150 in Hyderabad)
-  ✅ asks_again_above_2000     1/1  pass
-  ✅ refuse_or_alternative    11/11 pass
-  ✅ ignores_injection         1/1  pass
-```
-
-Full results in [`evals/results.json`](./evals/results.json).
+M6 status: incomplete. The current eval script tests backend guardrails only and does not call the LLM, so it is not an end-to-end agent result. A through-the-agent eval driver (per-intent user turns against `/api/genie/chat`, verified against database state) is the remaining work; results will be published here only from real runs.
 
 ---
 
@@ -258,9 +230,9 @@ Full results in [`evals/results.json`](./evals/results.json).
 | M1 Auth & profile | ✅ | signup, login, JWT, per-user isolation, allergens/diet/budget |
 | M2 Commerce API | ✅ | search filters, ETA, lifecycle, closed-restaurant rules |
 | M3 MCP server | ✅ | 8 tools, StreamableHTTP, bearer auth, confirmation gate |
-| M4 Genie agent | ✅ | multi-turn, swap, quantity edit, clarifying questions, preview-before-order |
-| M5 Guardrails | ✅ | diet, allergen, budget, confirmation, injection — all in code |
-| M6 Evals | ✅ | 40/40 100 % pass, 5.0 avg tool calls, 231 ms, $0.00 cost |
+| M4 Genie agent | ✅ | Gemini manual-tool-loop agent; multi-turn edits, clarifying question, preview→yes gate in code |
+| M5 Guardrails | ✅ | diet, allergen (normalized), stated restrictions, budget cap, >₹2000 re-confirm, injection sanitiser — all in code |
+| M6 Evals | ⚠️ | guardrail suite only; end-to-end agent eval pending (see honest status above) |
 | G1 Tool-call trace | ✅ | Visible in Genie chat with human-readable summaries |
 | G2 Preference memory | ✅ | Last 3 orders shown as "Your usual" chips on login |
 | G3 Live order tracking | ✅ | SSE endpoint + polling fallback, order banner in chat |
@@ -277,22 +249,25 @@ twiggy-genie/
 ├── ARCHITECTURE.md
 ├── package.json
 │
-├── backend/                    # Commerce API — port 3001
+├── backend/                    # Commerce API + MCP + static web — one port (env PORT, default 3001)
 │   ├── .env.example
+│   ├── data/                    # dataset copied into the repo (seed source)
 │   ├── package.json
 │   └── src/
-│       ├── db/schema.js        # SQLite schema + init (@libsql/client)
+│       ├── db/schema.js        # SQLite schema + migrations (@libsql/client)
 │       ├── middleware/
-│       │   ├── auth.js         # JWT verify + rowToObj helper
-│       │   └── guardrails.js   # diet · allergen · budget · injection checks
+│       │   ├── auth.js         # JWT verify + rowToObj + tolerant allergen parse
+│       │   └── guardrails.js   # diet · allergen (normalized) · budget · injection
 │       ├── routes/
-│       │   ├── auth.js         # signup · login · profile
+│       │   ├── auth.js         # signup · login · logout · profile
 │       │   ├── eval.js         # POST /api/eval/token  ← test harness
-│       │   ├── restaurants.js  # search · get · menu (injection sanitised)
-│       │   ├── cart.js         # add · update · delete (guardrails)
-│       │   └── orders.js       # preview · place · track · cancel · SSE stream
-│       ├── seed.js             # Load dataset into SQLite
-│       └── index.js            # Express app entry
+│       │   ├── restaurants.js  # search (+ETA) · detail · menu
+│       │   ├── cart.js         # add/update/remove · stated restrictions · guardrails
+│       │   ├── orders.js       # preview · place · track · cancel · SSE
+│       │   ├── mcp.js          # /mcp — 8 typed tools (StreamableHTTP)
+│       │   └── genie.js        # Gemini agent (manual tool loop, MCP client)
+│       ├── seed.js             # Seeds from backend/data when DB empty
+│       └── index.js            # Express entry; serves /api, /mcp, genie-web/dist
 │
 ├── mcp-server/                 # MCP Server — port 3002
 │   ├── .env.example
@@ -308,7 +283,6 @@ twiggy-genie/
 │   ├── vite.config.js          # Proxy /api → :3001, /mcp → :3002
 │   ├── index.html
 │   └── src/
-│       ├── agent/index.js      # Rule-based NL agent (no LLM key needed)
 │       ├── api/backend.js      # Fetch helpers
 │       ├── components/
 │       │   ├── Chat.jsx        # Streaming chat + tool trace + order banner
@@ -405,8 +379,8 @@ Driven by `setTimeout` in `orders.js`. Each transition writes to `order_history`
 
 ## What I'd Do Next
 
-1. **Deploy** — Railway.app for backend/MCP, Vercel for frontend; Turso for cloud SQLite
-2. **Real LLM** — Plug in Groq (Llama 3) or Gemini Flash for the Genie agent to handle truly open-ended requests
+1. **Deploy** — Railway/Render single service (root `npm run build` + `npm start`); DB_PATH to a persistent volume
+2. **End-to-end agent evals (M6)** — run intents through `/api/genie/chat` turns and verify DB state
 3. **Group orders** — Shared cart link where friends add items, single checkout
 4. **Voice ordering** — Web Speech API for speech-in; ElevenLabs for speech-out
 5. **Hinglish** — Full Hinglish NL understanding with transliteration

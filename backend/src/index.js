@@ -46,6 +46,11 @@ app.use('/api/genie', genieRouter);
 app.use('/mcp', mcpRouter);
 
 app.get('/health', (req, res) => res.json({ status: 'ok', service: 'twiggy-backend' }));
+const path = require('path');
+const WEB_DIR = path.join(__dirname, '../../genie-web/dist');
+app.use(express.static(WEB_DIR));
+app.get(/^\/(?!api|mcp).*/, (req, res) => res.sendFile(path.join(WEB_DIR, 'index.html')));
+
 app.use((req, res) => res.status(404).json({ error: 'Not found' }));
 app.use((err, req, res, next) => { console.error(err); res.status(500).json({ error: 'Internal error' }); });
 

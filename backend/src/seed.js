@@ -1,7 +1,7 @@
 const path = require('path');
 const { initSchema, getDb } = require('./db/schema');
 
-const DATASET_PATH = path.join(__dirname, '../../../twiggy_genie_v1');
+const DATASET_PATH = path.join(__dirname, '../data');
 
 async function seed() {
   console.log('🌱 Seeding Twiggy database...');

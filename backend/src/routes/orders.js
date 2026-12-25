@@ -91,7 +91,7 @@ router.post('/preview', authenticateToken, async (req, res) => {
     if (!cart.restaurant_id) return res.status(400).json({ error: 'Cart is empty' });
 
     const itemsR = await db.execute({
-      sql: `SELECT ci.*, d.name, d.price, d.prep_minutes, d.restaurant_id AS r_id_unused,
+      sql: `SELECT ci.*, d.name, d.price, d.prep_minutes, d.veg_type, d.jain_friendly, d.allergens,
                    r.id AS rst_id, r.name as restaurant_name, r.is_open, r.lat, r.lng
             FROM cart_items ci
             JOIN dishes d ON ci.dish_id=d.id
