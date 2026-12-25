@@ -1,0 +1,16 @@
+node_modules/
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.local
+.env.*.local
+dist/
+.DS_Store
+.cache/
+*.log
+npm-debug.log*
+coverage/
+.nyc_output/
+# never commit the database
+twiggy.db

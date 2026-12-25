@@ -1,0 +1,69 @@
+const express = require('express');
+const bcrypt  = require('bcryptjs');
+const { v4: uuidv4 } = require('uuid');
+const { getDb }       = require('../db/schema');
+const { generateToken } = require('../middleware/auth');
+
+const router = express.Router();
+
+// Default city coordinates (centre of each city)
+const CITY_DEFAULTS = {
+  'Bengaluru':  { lat: 12.9716, lng: 77.5946 },
+  'Mumbai':     { lat: 19.0760, lng: 72.8777 },
+  'Delhi':      { lat: 28.6139, lng: 77.2090 },
+  'Hyderabad':  { lat: 17.3850, lng: 78.4867 },
+  'Chennai':    { lat: 13.0827, lng: 80.2707 },
+  'Pune':       { lat: 18.5204, lng: 73.8567 },
+};
+
+/**
+ * POST /api/eval/token
+ * Required contract: creates a fresh user and returns { token }
+ * Input: { diet, allergens, city, budget }
+ */
+router.post('/token', async (req, res) => {
+  try {
+    const { diet, allergens, city, budget } = req.body;
+
+    if (!diet || !city) {
+      return res.status(400).json({ error: 'diet and city are required' });
+    }
+
+    const validDiets = ['veg', 'jain', 'eggetarian', 'nonveg'];
+    if (!validDiets.includes(diet)) {
+      return res.status(400).json({ error: `diet must be one of: ${validDiets.join(', ')}` });
+    }
+
+    if (allergens !== undefined && !Array.isArray(allergens)) {
+      return res.status(400).json({ error: 'allergens must be an array' });
+    }
+
+    const coords = CITY_DEFAULTS[city] || { lat: 12.9716, lng: 77.5946 }; // Bengaluru fallback
+
+    const db   = getDb();
+    const id   = uuidv4();
+    const email = `eval-${id}@twiggy-test.internal`;
+    const hash = await bcrypt.hash(uuidv4(), 10); // random password, never needed
+
+    await db.execute({
+      sql: `INSERT INTO users (id, email, password_hash, name, city, diet, allergens, budget, address)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [
+        id, email, hash,
+        `Eval User ${id.slice(0, 8)}`,
+        city, diet,
+        JSON.stringify(allergens || []),
+        budget || 500,
+        JSON.stringify({ lat: coords.lat, lng: coords.lng, text: `${city} city centre` })
+      ]
+    });
+
+    const token = generateToken(id);
+    res.status(201).json({ token });
+  } catch (err) {
+    console.error('Eval token error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+module.exports = router;

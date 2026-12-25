@@ -1,0 +1,8 @@
+{
+  "name": "twiggy-evals",
+  "version": "1.0.0",
+  "scripts": {
+    "eval": "node run_evals.js"
+  },
+  "dependencies": {}
+}

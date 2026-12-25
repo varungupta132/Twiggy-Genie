@@ -1,0 +1,13 @@
+{
+  "name": "twiggy-genie",
+  "version": "1.0.0",
+  "description": "Twiggy Genie - Order food from any AI assistant, over MCP",
+  "scripts": {
+    "setup": "cd backend && npm install && cd ../mcp-server && npm install && cd ../genie-web && npm install",
+    "seed": "cd backend && node src/seed.js",
+    "start:backend": "cd backend && node src/index.js",
+    "start:mcp": "cd mcp-server && node src/index.js",
+    "start:web": "cd genie-web && node_modules/.bin/vite --port 3000",
+    "eval": "cd evals && node run_evals.js"
+  }
+}
