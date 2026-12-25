@@ -29,7 +29,7 @@
  */
 
 'use strict';
-require('dotenv').config();
+require('dotenv').config({ override: true, quiet: true });
 
 const express = require('express');
 const { GoogleGenAI }  = require('@google/genai');
@@ -41,7 +41,7 @@ const router = express.Router();
 
 // ── Config ────────────────────────────────────────────────────────────────────
 const MCP_URL      = `http://localhost:${process.env.PORT || 3001}/mcp`;
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 const MAX_TOOL_ROUNDS = 6;   // max consecutive tool-calling rounds per turn
 
 // ── Per-user in-memory session ────────────────────────────────────────────────
@@ -396,7 +396,13 @@ function convertMcpSchema(schema) {
   return { type: 'OBJECT', properties, required: schema.required || [] };
 }
 
+// ── Session store access for tests/logout ─────────────────────────────────────
+function resetSession(userId) {
+  sessions.delete(userId);
+}
+
 module.exports = router;
+module.exports.resetSession = resetSession;
 // Export helpers for unit tests
 module.exports._isYes = isYes;
 module.exports._isNo  = isNo;

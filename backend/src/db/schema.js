@@ -1,6 +1,6 @@
 const { createClient } = require('@libsql/client');
 const path = require('path');
-require('dotenv').config();
+require('dotenv').config({ override: true, quiet: true });
 
 const DB_PATH = process.env.DB_PATH || './twiggy.db';
 

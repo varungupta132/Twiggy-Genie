@@ -1,4 +1,4 @@
-require('dotenv').config();
+require('dotenv').config({ override: true, quiet: true });
 const express = require('express');
 const cors = require('cors');
 const { initSchema } = require('./db/schema');
@@ -8,6 +8,12 @@ if (!process.env.JWT_SECRET) {
   console.error('FATAL: JWT_SECRET is not set. Add it to backend/.env');
   process.exit(1);
 }
+
+// Remove ambient Google credentials so the SDK can never prefer a stale
+// machine-level GOOGLE_API_KEY over the explicit GEMINI_API_KEY we pass.
+delete process.env.GOOGLE_API_KEY;
+delete process.env.GOOGLE_GENAI_USE_VERTEXAI;
+delete process.env.GOOGLE_GENAI_USE_RUNEOPIA;
 
 const authRouter = require('./routes/auth');
 const evalRouter = require('./routes/eval');

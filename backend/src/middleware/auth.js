@@ -7,6 +7,13 @@ if (!JWT_SECRET) {
   process.exit(1);
 }
 
+function parseAllergens(raw) {
+  if (Array.isArray(raw)) return raw.map(a => String(a));
+  if (typeof raw !== 'string' || !raw.trim()) return [];
+  try { const v = JSON.parse(raw); return Array.isArray(v) ? v.map(String) : [String(v)]; }
+  catch { return raw.split(',').map(s => s.trim()).filter(Boolean); }
+}
+
 async function authenticateToken(req, res, next) {
   const authHeader = req.headers['authorization'];
   const token = authHeader && authHeader.split(' ')[1];
@@ -23,7 +30,7 @@ async function authenticateToken(req, res, next) {
       return res.status(401).json({ error: 'User not found' });
     }
     const user = rowToObj(result.rows[0], result.columns);
-    user.allergens = JSON.parse(user.allergens || '[]');
+    user.allergens = parseAllergens(user.allergens);
     req.user = user;
     next();
   } catch (err) {
@@ -44,4 +51,4 @@ function rowToObj(row, columns) {
   return obj;
 }
 
-module.exports = { authenticateToken, generateToken, rowToObj };
+module.exports = { authenticateToken, generateToken, rowToObj, parseAllergens };
