@@ -63,6 +63,7 @@ async function initSchema() {
       id TEXT PRIMARY KEY,
       user_id TEXT NOT NULL UNIQUE,
       restaurant_id TEXT,
+      restrictions TEXT NOT NULL DEFAULT '[]',
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (user_id) REFERENCES users(id)
     )`,
@@ -79,7 +80,9 @@ async function initSchema() {
       id TEXT PRIMARY KEY,
       user_id TEXT NOT NULL,
       cart_snapshot TEXT NOT NULL,
+      cart_hash TEXT NOT NULL DEFAULT '',
       total_amount REAL NOT NULL,
+      high_value INTEGER NOT NULL DEFAULT 0,
       expires_at DATETIME NOT NULL,
       used INTEGER NOT NULL DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -112,8 +115,31 @@ async function initSchema() {
     await db.execute(sql);
   }
 
+  // Lightweight migrations for databases created before new columns existed.
+  await ensureColumns(db, 'carts', {
+    restrictions: "TEXT NOT NULL DEFAULT '[]'"
+  });
+  await ensureColumns(db, 'confirmation_tokens', {
+    cart_hash:  "TEXT NOT NULL DEFAULT ''",
+    high_value: "INTEGER NOT NULL DEFAULT 0"
+  });
+
   console.log('✅ Database schema initialized');
   return db;
+}
+
+async function ensureColumns(db, table, colDefs) {
+  try {
+    const info = await db.execute(`PRAGMA table_info(${table})`);
+    const present = new Set(info.rows.map(r => r[1]));
+    for (const [col, def] of Object.entries(colDefs)) {
+      if (!present.has(col)) {
+        await db.execute(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
+      }
+    }
+  } catch (e) {
+    console.warn(`migration warn (${table}): ${e.message}`);
+  }
 }
 
 // Convert libsql row array + columns to a plain JS object

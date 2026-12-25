@@ -1,8 +1,40 @@
 const express = require('express');
+const crypto = require('crypto');
 const { v4: uuidv4 } = require('uuid');
 const { getDb } = require('../db/schema');
 const { authenticateToken, rowToObj } = require('../middleware/auth');
-const { checkBudgetWarning } = require('../middleware/guardrails');
+const {
+  checkBudgetWarning, isHighValue, checkDietConstraint,
+  checkAllergenConstraint, effectiveDiet
+} = require('../middleware/guardrails');
+
+const CONFIRM_TTL_MIN = parseFloat(process.env.CONFIRM_TTL_MIN || '10');
+
+function cartHashOf(items, restrictions) {
+  const canonical = JSON.stringify({
+    i: items.map(x => [x.dish_id, x.quantity, x.unit_price]).sort((a, b) => a[0].localeCompare(b[0])),
+    r: restrictions || []
+  });
+  return crypto.createHash('sha256').update(canonical).digest('hex');
+}
+
+function parseRestrictions(raw) {
+  if (Array.isArray(raw)) return raw;
+  try { const v = JSON.parse(raw || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
+}
+
+function userAddressText(raw) {
+  try { const a = typeof raw === 'string' ? JSON.parse(raw) : raw; return a?.text || null; } catch { return typeof raw === 'string' ? raw : null; }
+}
+function userCoords(raw) {
+  try { const a = typeof raw === 'string' ? JSON.parse(raw) : raw; return (a?.lat && a?.lng) ? { lat: a.lat, lng: a.lng } : null; } catch { return null; }
+}
+
+function haversineKm(lat1, lng1, lat2, lng2) {
+  const R = 6371, dLat = (lat2 - lat1) * Math.PI / 180, dLng = (lng2 - lng1) * Math.PI / 180;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
 
 // In-memory SSE subscribers: orderId → Set of res objects
 const sseSubscribers = new Map();
@@ -59,7 +91,8 @@ router.post('/preview', authenticateToken, async (req, res) => {
     if (!cart.restaurant_id) return res.status(400).json({ error: 'Cart is empty' });
 
     const itemsR = await db.execute({
-      sql: `SELECT ci.*, d.name, d.price, d.prep_minutes, r.name as restaurant_name, r.is_open
+      sql: `SELECT ci.*, d.name, d.price, d.prep_minutes, d.restaurant_id AS r_id_unused,
+                   r.id AS rst_id, r.name as restaurant_name, r.is_open, r.lat, r.lng
             FROM cart_items ci
             JOIN dishes d ON ci.dish_id=d.id
             JOIN restaurants r ON d.restaurant_id=r.id
@@ -72,31 +105,68 @@ router.post('/preview', authenticateToken, async (req, res) => {
     const isOpen = items[0].is_open === 1 || items[0].is_open === true;
     if (!isOpen) return res.status(400).json({ error: 'Restaurant is currently closed' });
 
+    const restrictions = parseRestrictions(cart.restrictions);
+    const rsBudget = Math.min(0, ...restrictions.filter(r => r.type === 'budget').map(r => Number(r.value) || 0)) || null;
+    const rsAllergens = restrictions.filter(r => r.type === 'allergen').map(r => r.value);
+    const rsDiets = restrictions.filter(r => r.type === 'diet').map(r => r.value);
+
+    // Guardrails re-run at preview: diet/allergen must still hold for every item.
+    const diet = effectiveDiet(req.user.diet, rsDiets);
+    for (const i of items) {
+      const dErr = checkDietConstraint(diet, i.veg_type, i.jain_friendly);
+      if (dErr) return res.status(400).json({ error: dErr, guardrail: 'diet' });
+      const dishAllergens = JSON.parse(i.allergens || '[]');
+      const aErr = checkAllergenConstraint(req.user.allergens, dishAllergens, rsAllergens);
+      if (aErr) return res.status(400).json({ error: aErr, guardrail: 'allergen' });
+    }
+
     const total = items.reduce((s, i) => s + i.unit_price * i.quantity, 0);
+    const high = isHighValue(total);
     const budgetWarning = checkBudgetWarning(total);
 
-    const confirmId = uuidv4();
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+    // Real ETA: max prep across cart + travel from user coords at 20 km/h.
+    const maxPrep = Math.max(...items.map(i => i.prep_minutes));
+    const coords = userCoords(req.user.address);
+    const travel = coords
+      ? Math.max(5, Math.round(haversineKm(coords.lat, coords.lng, items[0].lat, items[0].lng) * 3))
+      : 25; // nominal city travel when no coords
+    const eta = maxPrep + travel;
 
+    const confirmId = uuidv4();
+    const expiresAt = new Date(Date.now() + CONFIRM_TTL_MIN * 60 * 1000).toISOString();
+
+    const snapshotItems = items.map(i => ({
+      dish_id: i.dish_id, name: i.name, quantity: i.quantity,
+      unit_price: i.unit_price, subtotal: parseFloat((i.unit_price * i.quantity).toFixed(2))
+    }));
     const cartSnapshot = JSON.stringify({
-      items: items.map(i => ({ dish_id: i.dish_id, name: i.name, quantity: i.quantity, unit_price: i.unit_price, subtotal: parseFloat((i.unit_price*i.quantity).toFixed(2)) })),
+      items: snapshotItems,
       restaurant_id: cart.restaurant_id,
-      restaurant_name: items[0].restaurant_name
+      restaurant_name: items[0].restaurant_name,
+      total_amount: parseFloat(total.toFixed(2)),
+      eta_minutes: eta,
+      restrictions
     });
+    const cHash = cartHashOf(items, restrictions);
 
     await db.execute({
-      sql: 'INSERT INTO confirmation_tokens (id, user_id, cart_snapshot, total_amount, expires_at) VALUES (?,?,?,?,?)',
-      args: [confirmId, req.user.id, cartSnapshot, total, expiresAt]
+      sql: 'INSERT INTO confirmation_tokens (id, user_id, cart_snapshot, cart_hash, total_amount, high_value, expires_at) VALUES (?,?,?,?,?,?,?)',
+      args: [confirmId, req.user.id, cartSnapshot, cHash, total, high ? 1 : 0, expiresAt]
     });
 
     res.json({
       confirmation_id: confirmId,
       expires_at: expiresAt,
       restaurant: { id: cart.restaurant_id, name: items[0].restaurant_name },
-      items: items.map(i => ({ dish_id: i.dish_id, name: i.name, quantity: i.quantity, unit_price: i.unit_price, subtotal: parseFloat((i.unit_price*i.quantity).toFixed(2)) })),
+      items: snapshotItems,
       total_amount: parseFloat(total.toFixed(2)),
+      eta_minutes: eta,
+      high_value: high,
+      requires_high_value_confirm: high,
       budget_warning: budgetWarning || undefined,
-      message: budgetWarning ? `⚠️ ${budgetWarning} Use confirmation_id to place order.` : 'Preview ready. Use confirmation_id to place order.'
+      message: budgetWarning
+        ? `⚠️ ${budgetWarning} Reply yes to confirm this high-value order.`
+        : 'Preview ready. Reply yes to place the order.'
     });
   } catch (err) {
     console.error('Preview error:', err);
@@ -104,46 +174,78 @@ router.post('/preview', authenticateToken, async (req, res) => {
   }
 });
 
-// POST /api/orders/place
+// POST /api/orders/place  { confirmation_id, delivery_address?, confirm_high_value? }
 router.post('/place', authenticateToken, async (req, res) => {
   try {
-    const { confirmation_id, delivery_address } = req.body;
+    const { confirmation_id, delivery_address, confirm_high_value } = req.body;
     if (!confirmation_id) {
       return res.status(400).json({ error: 'confirmation_id is required. Call /api/orders/preview first.' });
     }
 
     const db = getDb();
-    const tokenR = await db.execute({ sql: 'SELECT * FROM confirmation_tokens WHERE id=? AND user_id=?', args: [confirmation_id, req.user.id] });
+    const tokenR = await db.execute({ sql: 'SELECT * FROM confirmation_tokens WHERE id=?', args: [confirmation_id] });
     if (tokenR.rows.length === 0) return res.status(400).json({ error: 'Invalid confirmation_id. Call preview first.' });
-
     const token = rowToObj(tokenR.rows[0], tokenR.columns);
-    if (token.used === 1 || token.used === true) return res.status(400).json({ error: 'confirmation_id already used.' });
-    if (new Date(token.expires_at) < new Date()) return res.status(400).json({ error: 'Confirmation expired. Call preview again.' });
+
+    if (token.user_id !== req.user.id) {
+      return res.status(400).json({ error: 'confirmation_id does not belong to this user.' });
+    }
+    if (token.used === 1 || token.used === true) {
+      return res.status(400).json({ error: 'confirmation_id already used.' });
+    }
+    if (new Date(token.expires_at) < new Date()) {
+      return res.status(400).json({ error: 'Confirmation expired. Call preview again.' });
+    }
 
     const snapshot = JSON.parse(token.cart_snapshot);
 
+    // Cart-change detection: hash must still match the live cart.
+    const cartR = await db.execute({ sql: 'SELECT * FROM carts WHERE user_id=?', args: [req.user.id] });
+    if (cartR.rows.length === 0) return res.status(400).json({ error: 'Cart changed since preview. Preview again.' });
+    const cart = rowToObj(cartR.rows[0], cartR.columns);
+    const liveItems = await getCartItemsForHash(db, cart.id);
+    const liveHash = cartHashOf(liveItems, parseRestrictions(cart.restrictions));
+    if (liveHash !== token.cart_hash) {
+      return res.status(400).json({ error: 'Cart changed since preview. Preview again.', guardrail: 'cart_changed' });
+    }
+    if (liveItems.length === 0) return res.status(400).json({ error: 'Cart is empty. Preview again.' });
+
+    // High-value gate: totals above ₹2000 need the explicit confirm flag.
+    if (isHighValue(token.total_amount) && confirm_high_value !== true) {
+      return res.status(400).json({ error: 'High-value order: explicit confirmation required. Ask the user again, then retry with confirm_high_value=true.', guardrail: 'high_value' });
+    }
+
+    // Closed restaurant can never take orders.
     const rR = await db.execute({ sql: 'SELECT * FROM restaurants WHERE id=?', args: [snapshot.restaurant_id] });
     if (rR.rows.length === 0) return res.status(400).json({ error: 'Restaurant not found' });
     const restaurant = rowToObj(rR.rows[0], rR.columns);
     if (!restaurant.is_open) return res.status(400).json({ error: 'Restaurant is now closed.' });
 
+    // Guardrails re-run at place for every snapshot item.
+    const restrictions = parseRestrictions(cart.restrictions);
+    const rsAllergens = restrictions.filter(r => r.type === 'allergen').map(r => r.value);
+    const rsDiets = restrictions.filter(r => r.type === 'diet').map(r => r.value);
+    const diet = effectiveDiet(req.user.diet, rsDiets);
+    for (const it of liveItems) {
+      const dErr = checkDietConstraint(diet, it.veg_type, it.jain_friendly);
+      if (dErr) return res.status(400).json({ error: dErr, guardrail: 'diet' });
+      const aErr = checkAllergenConstraint(req.user.allergens, JSON.parse(it.allergens || '[]'), rsAllergens);
+      if (aErr) return res.status(400).json({ error: aErr, guardrail: 'allergen' });
+    }
+
     const orderId = uuidv4();
-    const address = delivery_address || req.user.address || 'Default address';
+    const address = delivery_address || userAddressText(req.user.address) || 'Default address';
 
     await db.execute({
       sql: 'INSERT INTO orders (id, user_id, restaurant_id, status, items, total_amount, delivery_address, estimated_delivery_minutes) VALUES (?,?,?,?,?,?,?,?)',
-      args: [orderId, req.user.id, snapshot.restaurant_id, 'PLACED', JSON.stringify(snapshot.items), token.total_amount, address, 35]
+      args: [orderId, req.user.id, snapshot.restaurant_id, 'PLACED', JSON.stringify(snapshot.items), token.total_amount, address, snapshot.eta_minutes || 35]
     });
     await db.execute({ sql: 'INSERT INTO order_history (id, order_id, status) VALUES (?,?,?)', args: [uuidv4(), orderId, 'PLACED'] });
     await db.execute({ sql: 'UPDATE confirmation_tokens SET used=1 WHERE id=?', args: [confirmation_id] });
 
-    // Clear cart
-    const cartR = await db.execute({ sql: 'SELECT id FROM carts WHERE user_id=?', args: [req.user.id] });
-    if (cartR.rows.length > 0) {
-      const cartId = cartR.rows[0][0];
-      await db.execute({ sql: 'DELETE FROM cart_items WHERE cart_id=?', args: [cartId] });
-      await db.execute({ sql: 'UPDATE carts SET restaurant_id=NULL WHERE id=?', args: [cartId] });
-    }
+    // Clear cart + stated restrictions.
+    await db.execute({ sql: 'DELETE FROM cart_items WHERE cart_id=?', args: [cart.id] });
+    await db.execute({ sql: "UPDATE carts SET restaurant_id=NULL, restrictions='[]' WHERE id=?", args: [cart.id] });
 
     scheduleOrderProgression(orderId);
 
@@ -151,7 +253,8 @@ router.post('/place', authenticateToken, async (req, res) => {
       order_id: orderId, status: 'PLACED',
       restaurant_name: restaurant.name,
       items: snapshot.items, total_amount: token.total_amount,
-      delivery_address: address, estimated_delivery_minutes: 35,
+      delivery_address: address,
+      estimated_delivery_minutes: snapshot.eta_minutes || 35,
       message: `Order placed! Order ID: ${orderId}`
     });
   } catch (err) {
@@ -159,6 +262,15 @@ router.post('/place', authenticateToken, async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 });
+
+async function getCartItemsForHash(db, cartId) {
+  const r = await db.execute({
+    sql: `SELECT ci.dish_id, ci.quantity, ci.unit_price, d.veg_type, d.jain_friendly, d.allergens
+          FROM cart_items ci JOIN dishes d ON ci.dish_id=d.id WHERE ci.cart_id=?`,
+    args: [cartId]
+  });
+  return rowsToObjs(r);
+}
 
 // GET /api/orders
 router.get('/', authenticateToken, async (req, res) => {

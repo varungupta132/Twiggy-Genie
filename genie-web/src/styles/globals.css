@@ -261,3 +261,5 @@ body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', syste
   font-weight: 700 !important;
   color: white !important;
 }
+
+.chat-status { font-size: 12px; color: var(--text2); margin-top: 4px; }

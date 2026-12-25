@@ -97,30 +97,67 @@ export default function Chat({ user, onCartUpdate }) {
     setMessages(prev => [
       ...prev,
       { id: Date.now(), role: 'user', text, steps: [] },
-      { id: typingId, role: 'assistant', typing: true, text: '', steps: [] }
+      { id: typingId, role: 'assistant', typing: true, text: '', steps: [], status: 'searching…' }
     ]);
 
-    try {
-      const res = await api.genieChat(text);
-      // refresh cart state after agent actions
-      api.getCart().then(onCartUpdate).catch(() => {});
+    const patchTyping = (patch) => setMessages(prev => prev.map(m => m.id === typingId ? { ...m, ...patch } : m));
 
-      if (res.orderPlaced && res.toolCalls?.[0]?.output?.order_id) {
-        setActiveOrders(prev => [...prev, res.toolCalls[0].output.order_id]);
+    try {
+      const token = localStorage.getItem('twiggy_token');
+      const res = await fetch('/api/genie/chat/stream', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ message: text })
+      });
+      if (!res.ok || !res.body) {
+        const j = await res.json().catch(() => ({}));
+        throw { status: res.status, message: j.error || `HTTP ${res.status}` };
       }
 
-      setMessages(prev => prev.map(m =>
-        m.id === typingId
-          ? { ...m, typing: false, text: res.reply || '(empty reply)', steps: res.toolCalls || [] }
-          : m
-      ));
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      const liveSteps = [];
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+
+        let idx;
+        while ((idx = buffer.indexOf('\n\n')) !== -1) {
+          const frame = buffer.slice(0, idx); buffer = buffer.slice(idx + 2);
+          let ev = null, dataRaw = null;
+          for (const line of frame.split('\n')) {
+            if (line.startsWith('event: ')) ev = line.slice(7).trim();
+            else if (line.startsWith('data: ')) dataRaw = line.slice(6);
+          }
+          if (!ev || !dataRaw) continue;
+          let data; try { data = JSON.parse(dataRaw); } catch { continue; }
+
+          if (ev === 'status' && data?.status) patchTyping({ status: data.status });
+          else if (ev === 'tool' && data?.tool) {
+            liveSteps.push(data);
+            patchTyping({ steps: [...liveSteps] });
+          } else if (ev === 'done') {
+            api.getCart().then(onCartUpdate).catch(() => {});
+            const orderId = data.toolCalls?.find(t => t.tool === 'place_order')?.output?.order_id;
+            if (data.orderPlaced && orderId) setActiveOrders(prev => [...prev, orderId]);
+            patchTyping({ typing: false, text: data.reply || '(empty reply)', steps: data.toolCalls?.length ? data.toolCalls : liveSteps, status: null });
+          } else if (ev === 'error') {
+            const msg = /rate/i.test(data?.error || '') ? '⏳ Rate limit — thoda ruk kar phir bhejo.'
+              : /GEMINI_API_KEY/i.test(data?.error || '') ? '🔑 GEMINI_API_KEY missing in backend/.env'
+              : `❌ ${data?.error || 'Agent error'}`;
+            patchTyping({ typing: false, text: msg, steps: liveSteps, status: null });
+          }
+        }
+      }
+      setMessages(prev => prev.map(m => m.id === typingId && m.typing ? { ...m, typing: false, text: m.text || '(no reply)', status: null } : m));
     } catch (err) {
-      const msg = err?.status === 429
-        ? '⏳ Rate limit hit — thoda ruk kar phir bhejo.'
-        : err?.status === 503
-          ? '🔑 GEMINI_API_KEY set nahi hai backend .env mein.'
-          : `❌ ${err?.message || 'Agent error'}`;
-      setMessages(prev => prev.map(m => m.id === typingId ? { ...m, typing: false, text: msg, steps: [] } : m));
+      const msg = err?.status === 429 ? '⏳ Rate limit — thoda ruk kar phir bhejo.'
+        : err?.status === 503 ? '🔑 GEMINI_API_KEY missing in backend/.env'
+        : `❌ ${err?.message || 'Agent error'}`;
+      patchTyping({ typing: false, text: msg, status: null });
     } finally {
       setLoading(false);
     }
@@ -142,7 +179,10 @@ export default function Chat({ user, onCartUpdate }) {
             {m.role === 'assistant' && <div className="message-avatar">🧞</div>}
             <div className="message-content">
               {m.typing
-                ? <div className="message-text"><div className="typing-indicator"><span/><span/><span/></div></div>
+                ? <div className="message-text">
+                    <div className="typing-indicator"><span/><span/><span/></div>
+                    {m.status && <div className="chat-status">🔎 {m.status}</div>}
+                  </div>
                 : <div className="message-text"><MD text={m.text} /></div>}
               {m.steps?.length > 0 && (
                 <div className="tool-calls">
