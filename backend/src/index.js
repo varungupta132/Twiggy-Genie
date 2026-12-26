@@ -56,6 +56,14 @@ app.use((err, req, res, next) => { console.error(err); res.status(500).json({ er
 
 async function start() {
   await initSchema();
+  // Demo login documented in the README (set SEED_DEMO=false to skip).
+  if (process.env.SEED_DEMO !== 'false') {
+    const hash = await require('bcryptjs').hash('demo1234', 10);
+    await require('./db/schema').getDb().execute({
+      sql: `INSERT OR IGNORE INTO users (id,email,password_hash,name,city,diet,allergens,budget,address) VALUES ('demo-user','demo@twiggy.app',?,'Demo User','Bengaluru','veg','["peanut"]',500,?)`,
+      args: [hash, JSON.stringify({ text: 'MG Road, Bengaluru', lat: 12.9716, lng: 77.5946 })]
+    });
+  }
   app.listen(PORT, () => {
     console.log(`\n🍔 Twiggy Commerce API → http://localhost:${PORT}`);
     console.log(`   POST /api/eval/token  (test harness)`);

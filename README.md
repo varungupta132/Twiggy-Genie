@@ -53,6 +53,12 @@ Built a full food-ordering platform with a commerce API (Express + SQLite, 120 r
 
 ---
 
+## Deploy (Ubuntu server, ports 80 and 443 open)
+```bash
+git clone <repo-url> app && cd app && bash deploy.sh
+```
+It asks only for the Gemini API key and prints the live HTTPS link.
+
 ## Quick Start
 ```bash
 cp backend/.env.example backend/.env   # set JWT_SECRET and GEMINI_API_KEY
@@ -170,7 +176,7 @@ Run `npm run eval` with the server running and GEMINI_API_KEY set. It sends each
 
 | Requirement | Status | Notes |
 |---|---|---|
-| M1 Auth & profile | Partial (no address field in UI) | signup, login, JWT, per-user isolation, allergens/diet/budget |
+| M1 Auth & profile | ✅ | signup, login, JWT, per-user isolation, allergens/diet/budget |
 | M2 Commerce API | ✅ | search filters, ETA, lifecycle, closed-restaurant rules |
 | M3 MCP server | ✅ | 8 tools, StreamableHTTP, bearer auth, confirmation gate |
 | M4 Genie agent | Verify | Gemini manual-tool-loop agent; multi-turn edits, clarifying question, preview→yes gate in code |
@@ -331,7 +337,6 @@ Driven by `setTimeout` in `orders.js`. Each transition writes to `order_history`
 
 
 ## Known limitations
-- Order status progression uses in-process timers, so a server restart pauses open orders.
 - SQLite file storage: keep the database on a persistent disk.
-- Signup form has no address field yet; the city centre is used as the delivery location.
-- Demo login is not pre-seeded: create it with the signup command under Test Logins.
+- The typed address is stored as text; delivery distance uses the city centre.
+- Demo login `demo@twiggy.app` / `demo1234` is created on first start.

@@ -59,27 +59,23 @@ function rowsToObjs(result) {
 
 const ORDER_LIFECYCLE = ['PLACED','ACCEPTED','PREPARING','OUT_FOR_DELIVERY','DELIVERED'];
 
-function scheduleOrderProgression(orderId) {
-  const transitions = [
-    { status: 'ACCEPTED',         delay: 15000 },
-    { status: 'PREPARING',        delay: 45000 },
-    { status: 'OUT_FOR_DELIVERY', delay: 90000 },
-    { status: 'DELIVERED',        delay: 150000 }
-  ];
-  for (const { status, delay } of transitions) {
-    setTimeout(async () => {
-      try {
-        const db = getDb();
-        const r = await db.execute({ sql: 'SELECT status FROM orders WHERE id=?', args: [orderId] });
-        if (r.rows.length === 0 || r.rows[0][0] === 'CANCELLED') return;
-        await db.execute({ sql: 'UPDATE orders SET status=?, updated_at=CURRENT_TIMESTAMP WHERE id=?', args: [status, orderId] });
-        await db.execute({ sql: 'INSERT INTO order_history (id, order_id, status) VALUES (?,?,?)', args: [uuidv4(), orderId, status] });
-        // Push SSE update
-        notifyOrderUpdate(orderId, status, { updated_at: new Date().toISOString() });
-      } catch (e) { console.error('Order progression error:', e.message); }
-    }, delay);
+// Status is derived from placed_at, so a server restart never leaves an order stuck.
+const STAGE_AFTER_SEC = [0, 15, 45, 90, 150];
+async function advanceOrders() {
+  const db = getDb();
+  const open = await db.execute("SELECT id, status, placed_at FROM orders WHERE status NOT IN ('DELIVERED','CANCELLED')");
+  for (const [id, status, placedAt] of open.rows) {
+    const age = (Date.now() - Date.parse(placedAt.replace(' ', 'T') + 'Z')) / 1000;
+    for (let i = ORDER_LIFECYCLE.indexOf(status) + 1; i < ORDER_LIFECYCLE.length && age >= STAGE_AFTER_SEC[i]; i++) {
+      const next = ORDER_LIFECYCLE[i];
+      const r = await db.execute({ sql: "UPDATE orders SET status=?, updated_at=CURRENT_TIMESTAMP WHERE id=? AND status=?", args: [next, id, ORDER_LIFECYCLE[i - 1]] });
+      if (r.rowsAffected !== 1) break;
+      await db.execute({ sql: 'INSERT INTO order_history (id, order_id, status) VALUES (?,?,?)', args: [uuidv4(), id, next] });
+      notifyOrderUpdate(id, next, { updated_at: new Date().toISOString() });
+    }
   }
 }
+setInterval(() => advanceOrders().catch(e => console.error('Order simulator:', e.message)), 3000).unref();
 
 // POST /api/orders/preview
 router.post('/preview', authenticateToken, async (req, res) => {
@@ -251,8 +247,6 @@ router.post('/place', authenticateToken, async (req, res) => {
     // Clear cart + stated restrictions.
     await db.execute({ sql: 'DELETE FROM cart_items WHERE cart_id=?', args: [cart.id] });
     await db.execute({ sql: "UPDATE carts SET restaurant_id=NULL, restrictions='[]' WHERE id=?", args: [cart.id] });
-
-    scheduleOrderProgression(orderId);
 
     res.status(201).json({
       order_id: orderId, status: 'PLACED',

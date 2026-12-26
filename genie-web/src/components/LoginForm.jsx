@@ -3,7 +3,7 @@ import { api } from '../api/backend.js';
 
 export default function LoginForm({ onLogin }) {
   const [mode, setMode] = useState('login'); // login | signup
-  const [form, setForm] = useState({ email: '', password: '', name: '', city: 'Bengaluru', diet: 'veg', allergens: '', budget: 500 });
+  const [form, setForm] = useState({ email: '', password: '', name: '', city: 'Bengaluru', diet: 'veg', allergens: '', budget: 500, address: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -21,7 +21,7 @@ export default function LoginForm({ onLogin }) {
       } else {
         res = await api.signup({
           email: form.email, password: form.password, name: form.name,
-          city: form.city, diet: form.diet,
+          city: form.city, diet: form.diet, address: form.address,
           allergens: form.allergens ? form.allergens.split(',').map(a => a.trim()).filter(Boolean) : [],
           budget: parseInt(form.budget)
         });
@@ -85,6 +85,10 @@ export default function LoginForm({ onLogin }) {
               <div className="form-group">
                 <label>Allergens <span className="hint">(comma-separated: peanut, dairy, gluten)</span></label>
                 <input type="text" placeholder="peanut, dairy" value={form.allergens} onChange={e => set('allergens', e.target.value)} />
+              </div>
+              <div className="form-group">
+                <label>Delivery address</label>
+                <input type="text" placeholder="House, street, area" value={form.address} onChange={e => set('address', e.target.value)} required />
               </div>
               <div className="form-group">
                 <label>Default Budget (₹)</label>
