@@ -24,7 +24,7 @@ Built a full food-ordering platform with a commerce API (Express + SQLite, 120 r
            │  Bearer <JWT>                     │
            ▼                                   ▼
 ┌──────────────────────────────────────────────────────────────┐
-│               Twiggy MCP Server  :3002                        │
+│               Twiggy MCP Server  :3001                        │
 │  @modelcontextprotocol/sdk  ·  StreamableHTTPServerTransport  │
 │  One McpServer instance per request (stateless, auth-bound)   │
 └──────────────────────────────┬───────────────────────────────┘
@@ -53,67 +53,13 @@ Built a full food-ordering platform with a commerce API (Express + SQLite, 120 r
 
 ---
 
-## Quick Start (3 steps)
-
-### Prerequisites
-- Node.js ≥ 18
-- **Windows only:** `npm config set script-shell "C:\Windows\System32\cmd.exe"`
-
-### Step 1 — Install
+## Quick Start
 ```bash
-cd backend     && npm install
-cd ../genie-web  && npm install
+cp backend/.env.example backend/.env   # set JWT_SECRET and GEMINI_API_KEY
+npm run build
+npm start                              # seeds on first run; web, API and MCP on http://localhost:3001
 ```
-
-### Step 2 — Seed the database
-```bash
-cd backend
-node src/seed.js
-# ✅ 120 restaurants, 3 000 dishes loaded into twiggy.db
-```
-
-### Step 3 — Start (3 terminals)
-```bash
-# Terminal 1 — Commerce API
-cd backend && node src/index.js
-
-# Terminal 2 — MCP Server
-
-# Terminal 3 — Genie Web
-cd genie-web && node_modules/.bin/vite --port 3000
-```
-
-Open **http://localhost:3000** — sign up and start chatting with Genie!
-
----
-
-## Environment Variables
-
-Copy `.env.example` to `.env` in each service directory.
-
-### `backend/.env`
-```
-PORT=3001
-JWT_SECRET=change-this-to-a-long-random-string
-JWT_EXPIRES_IN=7d
-DB_PATH=./twiggy.db
-NODE_ENV=development
-```
-
-```
-PORT=3002
-JWT_SECRET=change-this-to-a-long-random-string   # must match backend
-BACKEND_URL=http://localhost:3001
-NODE_ENV=development
-```
-
-### `genie-web/.env`
-```
-VITE_BACKEND_URL=http://localhost:3001
-VITE_MCP_URL=http://localhost:3002
-```
-
----
+Tests (server running): `node backend/tests/test-mcp-client.mjs`. Evals: `npm run eval`.
 
 ## Getting a Test Token
 
@@ -142,7 +88,7 @@ Authorization: Bearer <token>
 ## MCP Endpoint
 
 ```
-POST http://localhost:3002/mcp
+POST http://localhost:3001/mcp
 Authorization: Bearer <token>
 Content-Type: application/json
 ```
@@ -224,14 +170,14 @@ Run `npm run eval` with the server running and GEMINI_API_KEY set. It sends each
 
 | Requirement | Status | Notes |
 |---|---|---|
-| M1 Auth & profile | ✅ | signup, login, JWT, per-user isolation, allergens/diet/budget |
+| M1 Auth & profile | Partial (no address field in UI) | signup, login, JWT, per-user isolation, allergens/diet/budget |
 | M2 Commerce API | ✅ | search filters, ETA, lifecycle, closed-restaurant rules |
 | M3 MCP server | ✅ | 8 tools, StreamableHTTP, bearer auth, confirmation gate |
-| M4 Genie agent | ✅ | Gemini manual-tool-loop agent; multi-turn edits, clarifying question, preview→yes gate in code |
+| M4 Genie agent | Verify | Gemini manual-tool-loop agent; multi-turn edits, clarifying question, preview→yes gate in code |
 | M5 Guardrails | ✅ | diet, allergen (normalized), stated restrictions, budget cap, >₹2000 re-confirm, injection sanitiser — all in code |
 | M6 Evals | ⚠️ | guardrail suite only; end-to-end agent eval pending (see honest status above) |
 | G1 Tool-call trace | ✅ | Visible in Genie chat with human-readable summaries |
-| G2 Preference memory | ✅ | Last 3 orders shown as "Your usual" chips on login |
+| G2 Preference memory | Partial | Last 3 orders are given to the agent as context |
 | G3 Live order tracking | ✅ | SSE endpoint + polling fallback, order banner in chat |
 | Bonus: Hinglish | ⚠️ | Partial (agent understands common Hindi words) |
 
@@ -276,7 +222,7 @@ twiggy-genie/
 ├── genie-web/                  # Web Agent — port 3000
 │   ├── .env.example
 │   ├── package.json
-│   ├── vite.config.js          # Proxy /api → :3001, /mcp → :3002
+│   ├── vite.config.js          # Proxy /api → :3001, /mcp → :3001
 │   ├── index.html
 │   └── src/
 │       ├── api/backend.js      # Fetch helpers
