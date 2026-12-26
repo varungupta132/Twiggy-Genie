@@ -207,7 +207,7 @@ Checks are partly keyword-based, so some passes are weaker than others (for exam
 | M6 Evals | ⚠️ | guardrail suite only; end-to-end agent eval pending (see honest status above) |
 | G1 Tool-call trace | ✅ | Visible in Genie chat with human-readable summaries |
 | G2 Preference memory | Partial | Last 3 orders are given to the agent as context |
-| G3 Live order tracking | ✅ | SSE endpoint + polling fallback, order banner in chat |
+| G3 Live order tracking | Partial | SSE endpoint exists, the web UI uses polling |
 | Bonus: Hinglish | ⚠️ | Partial (agent understands common Hindi words) |
 
 ---
