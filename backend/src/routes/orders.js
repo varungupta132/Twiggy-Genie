@@ -64,7 +64,8 @@ const STAGE_AFTER_SEC = [0, 15, 45, 90, 150];
 async function advanceOrders() {
   const db = getDb();
   const open = await db.execute("SELECT id, status, placed_at FROM orders WHERE status NOT IN ('DELIVERED','CANCELLED')");
-  for (const [id, status, placedAt] of open.rows) {
+  for (const row of open.rows) {
+    const id = row[0], status = row[1], placedAt = row[2];
     const age = (Date.now() - Date.parse(placedAt.replace(' ', 'T') + 'Z')) / 1000;
     for (let i = ORDER_LIFECYCLE.indexOf(status) + 1; i < ORDER_LIFECYCLE.length && age >= STAGE_AFTER_SEC[i]; i++) {
       const next = ORDER_LIFECYCLE[i];
