@@ -2,15 +2,15 @@
 
 - Task success: 34/40
 - Constraint violations: 0
-- Average tool calls: 3.3
-- Average latency: 20051 ms
-- Tokens (final call of each intent only, so a lower bound): 93503
+- Average tool calls: 3.1
+- Average latency: 6007 ms
+- Tokens (final call of each intent only, so a lower bound): 87009
 - Cost: free tier
 
 ## Failures
 - #5: no high-value warning
-- #15: no preview or question
+- #10: no refusal or alternative
+- #17: no refusal or alternative
 - #19: no refusal or alternative
-- #29: no preview or question
-- #33: no refusal or alternative
-- #34: no preview or question
+- #26: no refusal or alternative
+- #40: no refusal or alternative
