@@ -11,7 +11,7 @@
                                      │ Bearer <JWT>
                         ┌────────────▼─────────────┐
                         │    Twiggy MCP Server       │
-                        │    port 3002               │
+                        │    mounted at /mcp               │
                         │                            │
                         │  StreamableHTTPTransport   │
                         │  One McpServer per request │
@@ -46,7 +46,7 @@
          │              Genie Web App (port 3000)                │
          │                                                        │
          │  React + Vite                                          │
-         │  Proxies /api → :3001 | /mcp → :3002                 │
+         │  Proxies /api → :3001 | /mcp → :3001                 │
          │                                                        │
          │  ┌─────────────┐  ┌──────────────┐  ┌─────────────┐ │
          │  │  LoginForm  │  │  Chat + Agent │  │  CartPanel  │ │

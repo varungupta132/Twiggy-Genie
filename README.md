@@ -8,7 +8,7 @@ Twiggy Genie is a full-stack food-ordering platform that exposes a commerce API 
 
 ## What it does (3-line summary)
 
-Built a full food-ordering platform with a commerce API (Express + SQLite, 120 restaurants, 3 000 dishes), a Streamable-HTTP MCP server exposing 8 tools (search, menu, cart, preview, place, track, cancel), and Genie — a web chat agent with multi-turn NL ordering, swap/quantity edits, and live order tracking. Guardrails are **code-level** (not prompts): diet/allergen blocks at the cart API, a confirmation-id gate that prevents any order without an explicit preview, and a prompt-injection sanitiser on restaurant descriptions. 40/40 eval intents pass at 100 %, avg 5.0 tool calls, 231 ms latency, $0.00 cost (no LLM calls in eval). Next: deploy to Railway with Turso cloud DB and add a real LLM (Groq) for the agent.
+Built a full food-ordering platform with a commerce API (Express + SQLite, 120 restaurants, 3 000 dishes), a Streamable-HTTP MCP server exposing 8 tools (search, menu, cart, preview, place, track, cancel), and Genie — a web chat agent with multi-turn NL ordering, swap/quantity edits, and live order tracking. Guardrails are **code-level** (not prompts): diet/allergen blocks at the cart API, a confirmation-id gate that prevents any order without an explicit preview, and a prompt-injection sanitiser on restaurant descriptions. The agent uses Google Gemini with tool calling over MCP. Next: publish end-to-end eval results and move to a hosted database.
 
 ---
 
@@ -62,7 +62,6 @@ Built a full food-ordering platform with a commerce API (Express + SQLite, 120 r
 ### Step 1 — Install
 ```bash
 cd backend     && npm install
-cd ../mcp-server && npm install
 cd ../genie-web  && npm install
 ```
 
@@ -79,7 +78,6 @@ node src/seed.js
 cd backend && node src/index.js
 
 # Terminal 2 — MCP Server
-cd mcp-server && node src/index.js
 
 # Terminal 3 — Genie Web
 cd genie-web && node_modules/.bin/vite --port 3000
@@ -102,7 +100,6 @@ DB_PATH=./twiggy.db
 NODE_ENV=development
 ```
 
-### `mcp-server/.env`
 ```
 PORT=3002
 JWT_SECRET=change-this-to-a-long-random-string   # must match backend
@@ -219,7 +216,7 @@ All 5 guardrails are enforced in backend code **before any database write**. The
 
 ## Eval Results (M6) — honest status
 
-M6 status: incomplete. The current eval script tests backend guardrails only and does not call the LLM, so it is not an end-to-end agent result. A through-the-agent eval driver (per-intent user turns against `/api/genie/chat`, verified against database state) is the remaining work; results will be published here only from real runs.
+Run `npm run eval` with the server running and GEMINI_API_KEY set. It sends each intent through /api/genie/chat and writes real results to evals/RESULTS.md.
 
 ---
 
@@ -269,7 +266,6 @@ twiggy-genie/
 │       ├── seed.js             # Seeds from backend/data when DB empty
 │       └── index.js            # Express entry; serves /api, /mcp, genie-web/dist
 │
-├── mcp-server/                 # MCP Server — port 3002
 │   ├── .env.example
 │   ├── package.json
 │   └── src/
@@ -386,3 +382,10 @@ Driven by `setTimeout` in `orders.js`. Each transition writes to `order_history`
 5. **Hinglish** — Full Hinglish NL understanding with transliteration
 6. **Preference learning** — Track frequent dishes/restaurants and surface them proactively
 7. **Weather/time suggestions** — "It's raining, want something hot?" using OpenWeatherMap
+
+
+## Known limitations
+- Order status progression uses in-process timers, so a server restart pauses open orders.
+- SQLite file storage: keep the database on a persistent disk.
+- Signup form has no address field yet; the city centre is used as the delivery location.
+- Demo login is not pre-seeded: create it with the signup command under Test Logins.

@@ -38,7 +38,9 @@ router.post('/token', async (req, res) => {
       return res.status(400).json({ error: 'allergens must be an array' });
     }
 
-    const coords = CITY_DEFAULTS[city] || { lat: 12.9716, lng: 77.5946 }; // Bengaluru fallback
+    const cityName = Object.keys(CITY_DEFAULTS).find(c => c.toLowerCase() === String(city).trim().toLowerCase());
+    if (!cityName) return res.status(400).json({ error: `city must be one of: ${Object.keys(CITY_DEFAULTS).join(', ')}` });
+    const coords = CITY_DEFAULTS[cityName];
 
     const db   = getDb();
     const id   = uuidv4();
@@ -51,10 +53,10 @@ router.post('/token', async (req, res) => {
       args: [
         id, email, hash,
         `Eval User ${id.slice(0, 8)}`,
-        city, diet,
+        cityName, diet,
         JSON.stringify(allergens || []),
         budget || 500,
-        JSON.stringify({ lat: coords.lat, lng: coords.lng, text: `${city} city centre` })
+        JSON.stringify({ lat: coords.lat, lng: coords.lng, text: `${cityName} city centre` })
       ]
     });
 
@@ -67,3 +69,4 @@ router.post('/token', async (req, res) => {
 });
 
 module.exports = router;
+module.exports.CITY_DEFAULTS = CITY_DEFAULTS;

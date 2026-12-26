@@ -6,6 +6,7 @@ const { generateToken, authenticateToken, rowToObj, parseAllergens } = require('
 
 const router = express.Router();
 
+const { CITY_DEFAULTS } = require('./eval');
 const DIETS = ['veg', 'jain', 'eggetarian', 'nonveg'];
 
 function normAddress(address) {
@@ -54,6 +55,9 @@ router.post('/signup', async (req, res) => {
     if (typeof password !== 'string' || password.length < 6) return res.status(400).json({ error: 'password must be at least 6 characters' });
     if (!validateProfileInput({ diet, allergens, budget }, res)) return;
 
+    const cityName = Object.keys(CITY_DEFAULTS).find(c => c.toLowerCase() === String(city || 'Bengaluru').toLowerCase());
+    if (!cityName) return res.status(400).json({ error: 'Unsupported city' });
+
     const db = getDb();
     const existing = await db.execute({ sql: 'SELECT id FROM users WHERE email = ?', args: [email] });
     if (existing.rows.length > 0) return res.status(409).json({ error: 'Email already registered' });
@@ -65,8 +69,8 @@ router.post('/signup', async (req, res) => {
       sql: `INSERT INTO users (id, email, password_hash, name, phone, address, city, diet, allergens, budget)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       args: [id, email, hash, name,
-             phone || null, normAddress(address),
-             city || 'Bengaluru', DIETS.includes(diet) ? diet : 'nonveg',
+             phone || null, normAddress(address?.lat ? address : { text: typeof address === 'string' ? address : address?.text || `${cityName} city centre`, ...CITY_DEFAULTS[cityName] }),
+             cityName, DIETS.includes(diet) ? diet : 'nonveg',
              JSON.stringify(Array.isArray(allergens) ? allergens : []),
              typeof budget === 'number' ? budget : 500]
     });

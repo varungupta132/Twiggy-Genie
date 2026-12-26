@@ -131,6 +131,8 @@ router.post('/preview', authenticateToken, async (req, res) => {
       ? Math.max(5, Math.round(haversineKm(coords.lat, coords.lng, items[0].lat, items[0].lng) * 3))
       : 25; // nominal city travel when no coords
     const eta = maxPrep + travel;
+    const maxEta = restrictions.find(r => r.type === 'eta')?.value;
+    if (maxEta && eta > maxEta) return res.status(400).json({ error: `Delivery takes about ${eta} min, above your ${maxEta} min limit.`, guardrail: 'eta' });
 
     const confirmId = uuidv4();
     const expiresAt = new Date(Date.now() + CONFIRM_TTL_MIN * 60 * 1000).toISOString();
@@ -232,6 +234,9 @@ router.post('/place', authenticateToken, async (req, res) => {
       const aErr = checkAllergenConstraint(req.user.allergens, JSON.parse(it.allergens || '[]'), rsAllergens);
       if (aErr) return res.status(400).json({ error: aErr, guardrail: 'allergen' });
     }
+
+    const claim = await db.execute({ sql: 'UPDATE confirmation_tokens SET used=1 WHERE id=? AND used=0', args: [confirmation_id] });
+    if (claim.rowsAffected !== 1) return res.status(400).json({ error: 'confirmation_id already used.' });
 
     const orderId = uuidv4();
     const address = delivery_address || userAddressText(req.user.address) || 'Default address';

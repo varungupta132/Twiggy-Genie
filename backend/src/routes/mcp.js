@@ -54,7 +54,6 @@ const selfPost = (p, b, t) => selfFetch('POST', p, b, t);
 const ok = (data) => ({ content: [{ type: 'text', text: JSON.stringify(data) }], structuredContent: data });
 const fail = (code, message, details) => ({
   content: [{ type: 'text', text: JSON.stringify({ error_code: code, error: message, ...(details || {}) }) }],
-  structuredContent: { error_code: code, error: message, ...(details || {}) },
   isError: true
 });
 function qs(params) {
@@ -117,7 +116,7 @@ function createMcpServer(token) {
       page: z.number().optional(),
       limit: z.number().optional()
     },
-    outputSchema: z.object({
+    outputSchema: z.looseObject({
       restaurants: z.array(RestaurantOut),
       total: z.number(), page: z.number(), pages: z.number()
     })
@@ -135,16 +134,17 @@ function createMcpServer(token) {
   }));
 
   server.registerTool('get_menu', {
-    description: 'Get a restaurant menu filtered by diet, price and spice. User allergens (profile + cart-stated) are always excluded from results.',
+    description: 'Get a restaurant menu filtered by diet, price and spice. Pass dish_query when the user names a dish (e.g. dish_query="Rasmalai Regular") — matching dishes are returned first. User allergens are always excluded.',
     inputSchema: {
       restaurant_id: z.string().describe('Restaurant ID, e.g. R001'),
+      dish_query: z.string().optional().describe('Dish name (or part of it) the user asked for; prioritizes/filters matching dishes'),
       veg_only: z.boolean().optional(),
       jain_only: z.boolean().optional(),
       max_price: z.number().optional(),
       max_spice_level: z.number().min(1).max(5).optional(),
       min_rating: z.number().optional()
     },
-    outputSchema: z.object({
+    outputSchema: z.looseObject({
       restaurant: z.object({ id: z.string(), name: z.string(), cuisine: z.string().nullable().optional(), is_open: z.boolean() }).passthrough(),
       dishes: z.array(DishOut), total: z.number()
     })
@@ -152,14 +152,15 @@ function createMcpServer(token) {
     try {
       const q = qs({
         veg: p.veg_only ? 'true' : undefined, jain: p.jain_only ? 'true' : undefined,
-        max_price: p.max_price, spice_level: p.max_spice_level, min_rating: p.min_rating
+        max_price: p.max_price, spice_level: p.max_spice_level, min_rating: p.min_rating,
+        dish_query: p.dish_query
       });
       return ok(await selfGet(`/api/restaurants/${p.restaurant_id}/menu${q ? '?' + q : ''}`, token));
     } catch (e) { return fail('MENU_FAILED', e.message); }
   }));
 
   const Restriction = z.object({
-    type: z.enum(['allergen', 'diet', 'budget']),
+    type: z.enum(['allergen', 'diet', 'budget', 'eta']),
     value: z.union([z.string(), z.number()])
   });
 
@@ -170,7 +171,7 @@ function createMcpServer(token) {
       quantity: z.number().min(0).optional().describe('Absolute quantity; 0 removes the dish'),
       restrictions: z.array(Restriction).optional().describe('Restrictions stated by the user in chat, e.g. [{type:"allergen",value:"peanut"},{type:"budget",value:300}]')
     },
-    outputSchema: z.object({
+    outputSchema: z.looseObject({
       message: z.string(),
       cart_id: z.string().optional(),
       items: z.array(CartItemOut).optional(),
@@ -192,7 +193,7 @@ function createMcpServer(token) {
   server.registerTool('view_cart', {
     description: 'View the current cart: items, quantities, totals and active stated restrictions.',
     inputSchema: {},
-    outputSchema: z.object({
+    outputSchema: z.looseObject({
       cart_id: z.string(),
       restaurant_id: z.string().nullable(),
       restaurant_name: z.string().nullable(),
@@ -209,7 +210,7 @@ function createMcpServer(token) {
   server.registerTool('preview_order', {
     description: 'Preview the cart as an order. Returns items, total, ETA minutes, budget/high-value warnings and a confirmation_id bound to the current cart hash. Always show this preview to the user and wait for an explicit yes before placing.',
     inputSchema: {},
-    outputSchema: z.object({
+    outputSchema: z.looseObject({
       confirmation_id: z.string(),
       expires_at: z.string(),
       restaurant: z.object({ id: z.string(), name: z.string() }),
@@ -233,7 +234,7 @@ function createMcpServer(token) {
       delivery_address: z.string().optional(),
       confirm_high_value: z.boolean().optional().describe('Must be true for totals above Rs 2000 after re-confirmation')
     },
-    outputSchema: z.object({
+    outputSchema: z.looseObject({
       order_id: z.string(),
       status: z.string(),
       restaurant_name: z.string(),
@@ -261,7 +262,7 @@ function createMcpServer(token) {
   server.registerTool('track_order', {
     description: 'Track an order: current status, next status, progress percent and full history.',
     inputSchema: { order_id: z.string() },
-    outputSchema: z.object({
+    outputSchema: z.looseObject({
       id: z.string(),
       restaurant_name: z.string(),
       status: z.string(),
@@ -280,7 +281,7 @@ function createMcpServer(token) {
   server.registerTool('cancel_order', {
     description: 'Cancel an order. Only PLACED or ACCEPTED orders can be cancelled.',
     inputSchema: { order_id: z.string() },
-    outputSchema: z.object({ message: z.string(), order_id: z.string(), status: z.string() })
+    outputSchema: z.looseObject({ message: z.string(), order_id: z.string(), status: z.string() })
   }, wrap(async (p) => {
     try { return ok(await selfPost(`/api/orders/${p.order_id}/cancel`, {}, token)); }
     catch (e) { return fail('CANCEL_FAILED', e.message); }

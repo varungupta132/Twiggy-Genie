@@ -1,7 +1,7 @@
 const express = require('express');
 const { getDb } = require('../db/schema');
 const { authenticateToken, rowToObj } = require('../middleware/auth');
-const { sanitizeForLLM } = require('../middleware/guardrails');
+const { sanitizeForLLM, allergenBlocked } = require('../middleware/guardrails');
 
 const router = express.Router();
 
@@ -153,7 +153,7 @@ router.get('/:id/menu', authenticateToken, async (req, res) => {
     if (rResult.rows.length === 0) return res.status(404).json({ error: 'Restaurant not found' });
     const r = rowToObj(rResult.rows[0], rResult.columns);
 
-    const { veg, jain, max_price, min_rating, spice_level } = req.query;
+    const { veg, jain, max_price, min_rating, spice_level, dish_query } = req.query;
 
     let sql = 'SELECT * FROM dishes WHERE restaurant_id=?';
     const args = [req.params.id];
@@ -163,19 +163,14 @@ router.get('/:id/menu', authenticateToken, async (req, res) => {
     if (max_price) { sql += ' AND price<=?'; args.push(parseFloat(max_price)); }
     if (min_rating) { sql += ' AND rating>=?'; args.push(parseFloat(min_rating)); }
     if (spice_level) { sql += ' AND spice_level<=?'; args.push(parseInt(spice_level)); }
+    if (dish_query) { for (const w of String(dish_query).split(/\s+/).filter(Boolean)) { sql += ' AND LOWER(name) LIKE ?'; args.push(`%${w.toLowerCase().replace(/[()]/g, '')}%`); } }
     sql += ' ORDER BY rating DESC';
 
     const dResult = await db.execute({ sql, args });
     let dishes = rowsToObjs(dResult);
 
-    // GUARDRAIL: always filter out user allergens
-    const userAllergens = (req.user.allergens || []).map(a => a.toLowerCase());
-    if (userAllergens.length > 0) {
-      dishes = dishes.filter(d => {
-        const da = JSON.parse(d.allergens || '[]').map(a => a.toLowerCase());
-        return !da.some(a => userAllergens.includes(a));
-      });
-    }
+    // GUARDRAIL: always filter out user allergens (same normalisation as the cart)
+    dishes = dishes.filter(d => !allergenBlocked(req.user.allergens, JSON.parse(d.allergens || '[]')));
 
     res.json({
       restaurant: { id: r.id, name: r.name, cuisine: r.cuisine, is_open: r.is_open === 1 || r.is_open === true, open_hours: r.open_hours },

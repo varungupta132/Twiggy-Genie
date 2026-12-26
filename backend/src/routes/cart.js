@@ -7,6 +7,7 @@ const {
   checkBudgetCap, normalizeAllergenList
 } = require('../middleware/guardrails');
 
+const { dishEta } = require('../middleware/eta');
 const router = express.Router();
 
 function rowsToObjs(result) {
@@ -34,6 +35,8 @@ function mergeRestrictions(stored, incoming = []) {
   if (allergens.size) for (const a of allergens) out.push({ type: 'allergen', value: a });
   if (diets.length)   out.push({ type: 'diet',    value: effectiveDiet('nonveg', diets) });
   if (budgets.length) out.push({ type: 'budget',  value: Math.min(...budgets) });
+  const etas = [...stored, ...incoming].filter(r => r?.type === 'eta').map(r => Number(r.value)).filter(n => n > 0);
+  if (etas.length) out.push({ type: 'eta', value: Math.min(...etas) });
   return out;
 }
 
@@ -117,7 +120,7 @@ router.post('/items', authenticateToken, async (req, res) => {
 
     const db = getDb();
     const dResult = await db.execute({
-      sql: `SELECT d.*, r.is_open, r.name as restaurant_name, r.id as restaurant_id
+      sql: `SELECT d.*, r.lat, r.lng, r.is_open, r.name as restaurant_name, r.id as restaurant_id
             FROM dishes d JOIN restaurants r ON d.restaurant_id=r.id WHERE d.id=?`,
       args: [dish_id]
     });
@@ -159,6 +162,10 @@ router.post('/items', authenticateToken, async (req, res) => {
       const items0 = await getCartItems(db, cart.id);
       return res.json({ message: `${dish.name} removed from cart`, ...cartPayload(cart, items0) });
     }
+
+    const maxEta = active.find(x => x.type === 'eta')?.value;
+    const eta = dishEta(req.user.address, dish, dish.prep_minutes);
+    if (maxEta && eta > maxEta) return res.status(400).json({ error: `${dish.name} takes about ${eta} min, above your ${maxEta} min limit.`, guardrail: 'eta' });
 
     // single restaurant per cart
     if (cart.restaurant_id && cart.restaurant_id !== dish.restaurant_id) {
