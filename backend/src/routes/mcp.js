@@ -135,9 +135,10 @@ function createMcpServer(token) {
   }));
 
   server.registerTool('get_menu', {
-    description: 'Get a restaurant menu filtered by diet, price and spice. User allergens (profile + cart-stated) are always excluded from results.',
+    description: 'Get a restaurant menu filtered by diet, price and spice. Pass dish_query when the user names a dish (e.g. dish_query="Rasmalai Regular") — matching dishes are returned first. User allergens are always excluded.',
     inputSchema: {
       restaurant_id: z.string().describe('Restaurant ID, e.g. R001'),
+      dish_query: z.string().optional().describe('Dish name (or part of it) the user asked for; prioritizes/filters matching dishes'),
       veg_only: z.boolean().optional(),
       jain_only: z.boolean().optional(),
       max_price: z.number().optional(),
@@ -152,7 +153,8 @@ function createMcpServer(token) {
     try {
       const q = qs({
         veg: p.veg_only ? 'true' : undefined, jain: p.jain_only ? 'true' : undefined,
-        max_price: p.max_price, spice_level: p.max_spice_level, min_rating: p.min_rating
+        max_price: p.max_price, spice_level: p.max_spice_level, min_rating: p.min_rating,
+        dish_query: p.dish_query
       });
       return ok(await selfGet(`/api/restaurants/${p.restaurant_id}/menu${q ? '?' + q : ''}`, token));
     } catch (e) { return fail('MENU_FAILED', e.message); }

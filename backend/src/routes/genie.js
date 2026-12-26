@@ -305,9 +305,19 @@ async function runTurn(userId, bearerToken, message, emit) {
         break;
       }
 
+      // Dedup: same tool+args already executed this turn → skip (prevents double calls)
+      const executedKeys = new Set();
       const toolResponseParts = [];
       for (const part of funcParts) {
         const { name, args } = part.functionCall;
+        const dedupKey = name + ':' + JSON.stringify(args || {});
+        if (executedKeys.has(dedupKey)) {
+          console.log(`[genie] dedup skip ${name}`);
+          // Still need a functionResponse so Gemini doesn't get confused
+          toolResponseParts.push({ functionResponse: { name, response: { note: 'duplicate call skipped' } } });
+          continue;
+        }
+        executedKeys.add(dedupKey);
         emit?.('status', `calling ${name}`);
 
         if (name === 'place_order') { // I2 belt-and-braces
@@ -366,7 +376,18 @@ async function runTurn(userId, bearerToken, message, emit) {
       ];
     }
 
-    if (!finalText) finalText = 'Sorry, I could not generate a response. Please try again.';
+    if (!finalText) {
+      // MAX_TOOL_ROUNDS hit without a text reply — force one last call, tools=NONE
+      try {
+        const forcedReply = await geminiCall(genai, {
+          model: GEMINI_PRIMARY, contents, systemPrompt,
+          tools: geminiTools, useTools: false, round: 999
+        });
+        finalText = (forcedReply.candidates?.[0]?.content?.parts || [])
+          .filter(p => p.text).map(p => p.text).join('').trim();
+      } catch {}
+      if (!finalText) finalText = "I'm having trouble responding right now. Please try again.";
+    }
     if (session.pendingConfirmId && !/\byes\b|\bconfirm\b/i.test(finalText)) {
       finalText += '\n\n**Say "yes" to place this order or "no" to cancel.**';
     }

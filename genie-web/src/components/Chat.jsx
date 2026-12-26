@@ -93,14 +93,23 @@ export default function Chat({ user, onCartUpdate }) {
     setInput('');
     setLoading(true);
 
-    const typingId = Date.now() + 1;
+    const typingId = `t-${Date.now()}`;
+    const fired = { done: false }; // guard: only finalize once per turn
+
     setMessages(prev => [
       ...prev,
-      { id: Date.now(), role: 'user', text, steps: [] },
+      { id: `u-${Date.now()}`, role: 'user', text, steps: [] },
       { id: typingId, role: 'assistant', typing: true, text: '', steps: [], status: 'searching…' }
     ]);
 
-    const patchTyping = (patch) => setMessages(prev => prev.map(m => m.id === typingId ? { ...m, ...patch } : m));
+    const patchTyping = (patch) =>
+      setMessages(prev => prev.map(m => m.id === typingId ? { ...m, ...patch } : m));
+
+    const finalize = (patch) => {
+      if (fired.done) return;
+      fired.done = true;
+      patchTyping({ typing: false, status: null, ...patch });
+    };
 
     try {
       const token = localStorage.getItem('twiggy_token');
@@ -143,21 +152,20 @@ export default function Chat({ user, onCartUpdate }) {
             api.getCart().then(onCartUpdate).catch(() => {});
             const orderId = data.toolCalls?.find(t => t.tool === 'place_order')?.output?.order_id;
             if (data.orderPlaced && orderId) setActiveOrders(prev => [...prev, orderId]);
-            patchTyping({ typing: false, text: data.reply || '(empty reply)', steps: data.toolCalls?.length ? data.toolCalls : liveSteps, status: null });
+            finalize({ text: data.reply || '(empty reply)', steps: data.toolCalls?.length ? data.toolCalls : liveSteps });
           } else if (ev === 'error') {
             const msg = /rate/i.test(data?.error || '') ? '⏳ Rate limit — thoda ruk kar phir bhejo.'
               : /GEMINI_API_KEY/i.test(data?.error || '') ? '🔑 GEMINI_API_KEY missing in backend/.env'
               : `❌ ${data?.error || 'Agent error'}`;
-            patchTyping({ typing: false, text: msg, steps: liveSteps, status: null });
+            finalize({ text: msg, steps: liveSteps });
           }
         }
       }
-      setMessages(prev => prev.map(m => m.id === typingId && m.typing ? { ...m, typing: false, text: m.text || '(no reply)', status: null } : m));
-    } catch (err) {
+      setMessages(prev => prev.map(m => m.id === typingId && m.typing ? { ...m, typing: false, text: m.text || '(no reply)', status: null } : m));    } catch (err) {
       const msg = err?.status === 429 ? '⏳ Rate limit — thoda ruk kar phir bhejo.'
         : err?.status === 503 ? '🔑 GEMINI_API_KEY missing in backend/.env'
         : `❌ ${err?.message || 'Agent error'}`;
-      patchTyping({ typing: false, text: msg, status: null });
+      finalize({ text: msg, steps: [] });
     } finally {
       setLoading(false);
     }
