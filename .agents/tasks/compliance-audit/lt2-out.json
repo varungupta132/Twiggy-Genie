@@ -1,0 +1,19 @@
+[
+ "budget-add x7 status=201 total=2401",
+ "preview high_value=true total=2401 req_confirm=true",
+ "preview budget_warning=\"Your order total is ₹2401.00, which exceeds ₹2000. Please confirm again to proceed.\"",
+ "place-no-hv-flag status=400 guardrail=high_value",
+ "place-with-hv-flag status=201 order_id=2352d1a9-b236-4b2f-8db5-1ce3def0abb4",
+ "G3 SSE status=200 ct=text/event-stream",
+ "G3 SSE first chunk=\"data: {\\\"order_id\\\":\\\"2352d1a9-b236-4b2f-8db5-1ce3def0abb4\\\",\\\"status\\\":\\\"PLACED\\\",\\\"updated_at\\\":\\\"2026-12-26T01:49:09.152Z\\\"}\\n\\n\"",
+ "closed-rest-add status=400 guardrail=closed_restaurant",
+ "env GEMINI_MODEL=gemini-3.1-flash-lite",
+ "env GEMINI_FALLBACK_MODEL=gemini-3.8-flash",
+ "env GEMINI_API_KEY is placeholder=NO, appears real, length=55",
+ "intents total=40 (evals/run_evals.js iterates all, min 25 per brief)",
+ "evals/RESULTS.md exists=false",
+ "evals/results.json exists=false",
+ "git tracked backend/.env=true",
+ "git tracked backend/twiggy.db=false",
+ "git tracked genie-web/dist=false"
+]
