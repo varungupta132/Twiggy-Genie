@@ -2,7 +2,7 @@
 
 > **India AI Open 2026 · Round 2 · AI Engineer (Build)**
 
-**Live:** http://13.232.207.45/
+**Live:** https://13-232-207-45.sslip.io
 **Test login:** demo@twiggy.app / demo1234
 
 Twiggy Genie is a full-stack food-ordering platform that exposes a commerce API as 8 MCP tools, so any MCP-capable AI assistant (Claude Desktop, Cursor, MCP Inspector) can place real orders. It ships Genie — Twiggy's own web chat agent — that handles natural-language ordering with multi-turn edits, guardrails, and live order tracking.
