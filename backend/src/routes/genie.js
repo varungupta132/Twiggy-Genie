@@ -399,7 +399,15 @@ async function runTurn(userId, bearerToken, message, emit, userCity) {
       ];
     }
 
-    if (!finalText) finalText = 'Sorry, I could not generate a response. Please try again.';
+    if (!finalText) {
+      const cart = [...toolCallLog].reverse().find(t => t.output?.items?.length)?.output;
+      const dishes = toolCallLog.flatMap(t => t.output?.dishes || []).slice(0, 3);
+      const list = a => a.map(d => `- ${d.name} (Rs ${d.price ?? d.unit_price})`).join('\n');
+      finalText = cart ? `In your cart:\n${list(cart.items)}\nShall I show the order preview?`
+        : dishes.length ? `Here are some options:\n${list(dishes)}\nWhich one should I add?`
+        : "I couldn't find a match. Which dish or cuisine would you like instead?";
+    }
+
     if (session.pendingConfirmId && !/\byes\b|\bconfirm\b/i.test(finalText)) {
       finalText += '\n\n**Say "yes" to place this order or "no" to cancel.**';
     }

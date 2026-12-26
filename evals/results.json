@@ -1,0 +1,20 @@
+{
+ "1": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 2,
+  "ms": 5385,
+  "tokens": 2494,
+  "reply": "I found a great spicy option for you at Tadka Cafe 73:\n\n**Kadai Paneer (Regular)** - Rs 272\n*   **Spice Level:** 4/5 (Spicy!)\n*   **ETA:** ~28 minutes\n*   **Allergens:** Dairy\n\nWould you like me to ad"
+ },
+ "2": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 1,
+  "ms": 3876,
+  "tokens": 1748,
+  "reply": "I found a few great Jain-friendly spots for a light lunch in Mumbai!\n\n*   **Desi Kitchen 74** (4.6★, 28 mins): Highly rated South Indian options.\n*   **Dosa Point 38** (4.0★, 30 mins): A \"Healthy\" cui"
+ }
+}
