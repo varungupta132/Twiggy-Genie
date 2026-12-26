@@ -166,9 +166,29 @@ All 5 guardrails are enforced in backend code **before any database write**. The
 
 ---
 
-## Eval Results (M6) — honest status
+## Eval Results (M6)
 
-Run `npm run eval` with the server running and GEMINI_API_KEY set. It sends each intent through /api/genie/chat and writes real results to evals/RESULTS.md.
+All 40 sample intents, run end to end through `/api/genie/chat` and the MCP tools on a local server (model: `gemini-3.1-flash-lite`). Run with `npm run eval`.
+
+| Metric | Result |
+|---|---|
+| Task success | 34/40 (85%) |
+| Constraint violations | 0 |
+| Average tool calls | 3.1 |
+| Average latency | 6007 ms |
+| Tokens (final call of each intent only, lower bound) | 87009 |
+| Cost | Free tier |
+
+### Failures
+- **#5** (10 paneer biryanis, high-value warning): the dataset has no paneer biryani in Pune, so the agent said it could not find one and the Rs 2000 check was never reached.
+- **#10, #17** (Chinese food, soy allergy): the agent offered a different cuisine, but not in wording the keyword checker accepts, and #10 did not mention soy.
+- **#19, #26, #40** (egg fried rice, egg allergy): no egg dish was added, but the agent suggested other dishes without saying it was because of the egg allergy. This is a real gap.
+
+### What we changed after the first run
+The agent sometimes returned an empty reply after several tool calls, and the eval counted some of those as passes. We now build the reply from tool results and fail any "could not generate" reply.
+
+### Limits of this eval
+Checks are partly keyword-based, so some passes are weaker than others (for example, a clarifying question counts even when no dish was found).
 
 ---
 
@@ -181,7 +201,7 @@ Run `npm run eval` with the server running and GEMINI_API_KEY set. It sends each
 | M3 MCP server | ✅ | 8 tools, StreamableHTTP, bearer auth, confirmation gate |
 | M4 Genie agent | Verify | Gemini manual-tool-loop agent; multi-turn edits, clarifying question, preview→yes gate in code |
 | M5 Guardrails | ✅ | diet, allergen (normalized), stated restrictions, budget cap, >₹2000 re-confirm, injection sanitiser — all in code |
-| M6 Evals | ⚠️ | guardrail suite only; end-to-end agent eval pending (see honest status above) |
+| M6 Evals | ✅ | 34/40 (85%) end-to-end, 0 constraint violations, 6007 ms avg latency |
 | G1 Tool-call trace | ✅ | Visible in Genie chat with human-readable summaries |
 | G2 Preference memory | Partial | Last 3 orders are given to the agent as context |
 | G3 Live order tracking | ✅ | SSE endpoint + polling fallback, order banner in chat |
