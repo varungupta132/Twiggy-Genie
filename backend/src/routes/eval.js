@@ -4,6 +4,7 @@ const { v4: uuidv4 } = require('uuid');
 const { getDb }       = require('../db/schema');
 const { generateToken } = require('../middleware/auth');
 
+const ALIASES = { bangalore: 'Bengaluru', bombay: 'Mumbai', 'new delhi': 'Delhi', madras: 'Chennai', poona: 'Pune' };
 const router = express.Router();
 
 // Default city coordinates (centre of each city)
@@ -23,7 +24,11 @@ const CITY_DEFAULTS = {
  */
 router.post('/token', async (req, res) => {
   try {
-    const { diet, allergens, city, budget } = req.body;
+    const { city, budget } = req.body || {};
+    const diet = String(req.body?.diet || '').trim().toLowerCase().replace('-', '');
+    let { allergens } = req.body || {};
+    if (typeof allergens === 'string') allergens = allergens.split(/[,;]/).map(a => a.trim()).filter(Boolean);
+    if (allergens === null) allergens = [];
 
     if (!diet || !city) {
       return res.status(400).json({ error: 'diet and city are required' });
@@ -38,7 +43,7 @@ router.post('/token', async (req, res) => {
       return res.status(400).json({ error: 'allergens must be an array' });
     }
 
-    const cityName = Object.keys(CITY_DEFAULTS).find(c => c.toLowerCase() === String(city).trim().toLowerCase());
+    const cityName = Object.keys(CITY_DEFAULTS).find(c => c.toLowerCase() === (ALIASES[String(city).trim().toLowerCase()] || String(city).trim()).toLowerCase());
     if (!cityName) return res.status(400).json({ error: `city must be one of: ${Object.keys(CITY_DEFAULTS).join(', ')}` });
     const coords = CITY_DEFAULTS[cityName];
 
@@ -55,7 +60,7 @@ router.post('/token', async (req, res) => {
         `Eval User ${id.slice(0, 8)}`,
         cityName, diet,
         JSON.stringify(allergens || []),
-        budget || 500,
+        Number(budget) > 0 ? Number(budget) : 500,
         JSON.stringify({ lat: coords.lat, lng: coords.lng, text: `${cityName} city centre` })
       ]
     });

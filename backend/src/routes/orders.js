@@ -163,6 +163,7 @@ router.post('/preview', authenticateToken, async (req, res) => {
       high_value: high,
       requires_high_value_confirm: high,
       budget_warning: budgetWarning || undefined,
+      over_profile_budget: total > (Number(req.user.budget) || Infinity),
       message: budgetWarning
         ? `⚠️ ${budgetWarning} Reply yes to confirm this high-value order.`
         : 'Preview ready. Reply yes to place the order.'

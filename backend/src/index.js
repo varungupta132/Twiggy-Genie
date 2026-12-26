@@ -52,7 +52,7 @@ app.use(express.static(WEB_DIR));
 app.get(/^\/(?!api|mcp).*/, (req, res) => res.sendFile(path.join(WEB_DIR, 'index.html')));
 
 app.use((req, res) => res.status(404).json({ error: 'Not found' }));
-app.use((err, req, res, next) => { console.error(err); res.status(500).json({ error: 'Internal error' }); });
+app.use((err, req, res, next) => { if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid JSON body' }); console.error(err); res.status(500).json({ error: 'Internal error' }); });
 
 async function start() {
   await initSchema();

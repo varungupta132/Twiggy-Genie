@@ -127,6 +127,22 @@ router.post('/items', authenticateToken, async (req, res) => {
     if (dResult.rows.length === 0) return res.status(404).json({ error: 'Dish not found' });
     const dish = rowToObj(dResult.rows[0], dResult.columns);
 
+    if (qty === 0) {
+      // Removing is always allowed, even if the dish is now blocked or the restaurant closed.
+      const cart = await getOrCreateCart(db, req.user.id);
+      // quantity 0 = remove semantics via MCP add_to_cart
+      const existing0 = await db.execute({ sql: 'SELECT id FROM cart_items WHERE cart_id=? AND dish_id=?', args: [cart.id, dish_id] });
+      if (existing0.rows.length > 0) {
+        await db.execute({ sql: 'DELETE FROM cart_items WHERE cart_id=? AND dish_id=?', args: [cart.id, dish_id] });
+      }
+      const remaining = await db.execute({ sql: 'SELECT COUNT(*) FROM cart_items WHERE cart_id=?', args: [cart.id] });
+      if (Number(remaining.rows[0][0]) === 0) {
+        await db.execute({ sql: 'UPDATE carts SET restaurant_id=NULL WHERE id=?', args: [cart.id] });
+      }
+      const items0 = await getCartItems(db, cart.id);
+      return res.json({ message: `${dish.name} removed from cart`, ...cartPayload(cart, items0) });
+    }
+
     if (!dish.is_open) return res.status(400).json({ error: 'Restaurant is currently closed', guardrail: 'closed_restaurant' });
 
     const cart = await getOrCreateCart(db, req.user.id);
@@ -149,19 +165,6 @@ router.post('/items', authenticateToken, async (req, res) => {
     const allergenErr = checkAllergenConstraint(req.user.allergens, dishAllergens, rs.allergens);
     if (allergenErr) return res.status(400).json({ error: allergenErr, guardrail: 'allergen' });
 
-    if (qty === 0) {
-      // quantity 0 = remove semantics via MCP add_to_cart
-      const existing0 = await db.execute({ sql: 'SELECT id FROM cart_items WHERE cart_id=? AND dish_id=?', args: [cart.id, dish_id] });
-      if (existing0.rows.length > 0) {
-        await db.execute({ sql: 'DELETE FROM cart_items WHERE cart_id=? AND dish_id=?', args: [cart.id, dish_id] });
-      }
-      const remaining = await db.execute({ sql: 'SELECT COUNT(*) FROM cart_items WHERE cart_id=?', args: [cart.id] });
-      if (Number(remaining.rows[0][0]) === 0) {
-        await db.execute({ sql: 'UPDATE carts SET restaurant_id=NULL WHERE id=?', args: [cart.id] });
-      }
-      const items0 = await getCartItems(db, cart.id);
-      return res.json({ message: `${dish.name} removed from cart`, ...cartPayload(cart, items0) });
-    }
 
     const maxEta = active.find(x => x.type === 'eta')?.value;
     const eta = dishEta(req.user.address, dish, dish.prep_minutes);
