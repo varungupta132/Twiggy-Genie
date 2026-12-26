@@ -1,10 +1,11 @@
 // Agent loop with a fake model (no API key needed). Server must be running on :3001.
 const path = require('path');
-const genai = require(path.join(__dirname, '../node_modules/@google/genai'));
+const id = require.resolve('@google/genai', { paths: [path.join(__dirname, '..')] });
 let step = 0;
-genai.GoogleGenAI = class { models = { generateContent: async () => ({ candidates: [{ content: { parts:
+const fake = class { models = { generateContent: async () => ({ candidates: [{ content: { parts:
   step++ === 0 ? [{ functionCall: { name: 'add_to_cart', args: { dish_id: 'D0001', restrictions: [{ type: 'diet', value: 'jain' }] } } }]
                : [{ text: 'Added it.' }] } }] }) }; };
+require.cache[id] = { id, filename: id, loaded: true, exports: { GoogleGenAI: fake } };
 process.env.GEMINI_API_KEY = 'fake';
 const express = require('express'), app = express();
 app.use(express.json()); app.use('/g', require('../src/routes/genie'));

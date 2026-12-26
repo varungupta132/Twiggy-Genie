@@ -16,6 +16,7 @@ function getSummary(tool, input, output) {
         return `📋 Got menu from ${name} — ${count} dishes`;
       }
       case 'add_to_cart': {
+        if (output?.error) return `⛔ Not added: ${output.error}`;
         const name = output?.items?.slice(-1)[0]?.name || input?.dish_id || 'dish';
         const qty  = input?.quantity || 1;
         const tot  = output?.total_amount ? ` · cart ₹${output.total_amount}` : '';

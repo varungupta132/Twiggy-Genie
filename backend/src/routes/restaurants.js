@@ -3,6 +3,7 @@ const { getDb } = require('../db/schema');
 const { authenticateToken, rowToObj } = require('../middleware/auth');
 const { sanitizeForLLM, allergenBlocked } = require('../middleware/guardrails');
 
+const { dishEta } = require('../middleware/eta');
 const router = express.Router();
 
 function haversine(lat1, lng1, lat2, lng2) {
@@ -178,7 +179,8 @@ router.get('/:id/menu', authenticateToken, async (req, res) => {
         id: d.id, name: d.name, veg_type: d.veg_type,
         jain_friendly: d.jain_friendly === 1 || d.jain_friendly === true,
         spice_level: d.spice_level, allergens: JSON.parse(d.allergens || '[]'),
-        price: d.price, prep_minutes: d.prep_minutes, rating: d.rating
+        price: d.price, prep_minutes: d.prep_minutes, rating: d.rating,
+        eta_minutes: dishEta(req.user.address, r, d.prep_minutes)
       })),
       total: dishes.length
     });
