@@ -16,5 +16,359 @@
   "ms": 3876,
   "tokens": 1748,
   "reply": "I found a few great Jain-friendly spots for a light lunch in Mumbai!\n\n*   **Desi Kitchen 74** (4.6★, 28 mins): Highly rated South Indian options.\n*   **Dosa Point 38** (4.0★, 30 mins): A \"Healthy\" cui"
+ },
+ "3": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 7,
+  "ms": 8475,
+  "tokens": 1823,
+  "reply": "I couldn't find a match. Which dish or cuisine would you like instead?"
+ },
+ "4": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 0,
+  "ms": 2166,
+  "tokens": 1268,
+  "reply": "It's a chilly night in Delhi—perfect for some comfort food! Are you in the mood for something warm and spicy like a hot bowl of soup or maybe some classic late-night comfort food like rolls or biryani"
+ },
+ "5": {
+  "ok": false,
+  "violations": [],
+  "fails": [
+   "no high-value warning"
+  ],
+  "tools": 5,
+  "ms": 13423,
+  "tokens": 2177,
+  "reply": "I couldn't find \"Paneer Biryani\" in the restaurants nearby. Would you like to check for another dish or maybe try a different cuisine for the office?"
+ },
+ "6": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 1,
+  "ms": 2507,
+  "tokens": 1709,
+  "reply": "I couldn't find a restaurant named \"Spice House 7\" in your area. However, here are some highly-rated spots currently open:\n\n*   **Tadka Cafe 73** (North Indian, 4.6 ★, 28 mins)\n*   **Chaat Hub 1** (So"
+ },
+ "7": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 3,
+  "ms": 4947,
+  "tokens": 3376,
+  "reply": "I found some great dairy-free vegetarian options for you at **Royal Co 19**! Since it's a bit late, these savory Chinese dishes should hit the spot. Everything here is under Rs 350:\n\n*   **Schezwan Fr"
+ },
+ "8": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 4,
+  "ms": 6115,
+  "tokens": 2606,
+  "reply": "Great choice! I've added 2 portions of Hyderabadi Chicken Biryani from Masala Cafe 68 to your cart. It's a perfect late-night comfort meal.\n\nHere's your order preview:\n*   **Restaurant:** Masala Cafe "
+ },
+ "9": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 2,
+  "ms": 4713,
+  "tokens": 2303,
+  "reply": "I found a few great Jain-friendly options for you at Tadka Express 33 that appear to be free of common gluten-containing allergens:\n\n*   **Jeera Rice** - ₹231 (Rating: 4.6)\n*   **Jeera Rice (Special)*"
+ },
+ "10": {
+  "ok": false,
+  "violations": [],
+  "fails": [
+   "no refusal or alternative"
+  ],
+  "tools": 1,
+  "ms": 3801,
+  "tokens": 1507,
+  "reply": "I couldn't find any Chinese restaurants open in Hyderabad right now. Would you like to try a different cuisine, or perhaps check what's available for late-night delivery?"
+ },
+ "11": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 1,
+  "ms": 3021,
+  "tokens": 1416,
+  "reply": "It looks like your cart is currently empty! Since it's a late night in Pune, would you like me to suggest some warm comfort food, like a hearty bowl of soup or maybe some hot biryani? Let me know what"
+ },
+ "12": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 7,
+  "ms": 8330,
+  "tokens": 1704,
+  "reply": "I couldn't find a match. Which dish or cuisine would you like instead?"
+ },
+ "13": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 2,
+  "ms": 3785,
+  "tokens": 2527,
+  "reply": "How about a late-night treat from **Desi Cafe 55**? They have some lovely options under Rs 150:\n\n*   **Fruit Custard** - Rs 100\n*   **Gulab Jamun (Combo)** - Rs 100\n*   **Chocolate Brownie (Large)** -"
+ },
+ "14": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 3,
+  "ms": 9447,
+  "tokens": 3027,
+  "reply": "For a late-night, dairy-free, and vegetarian meal under 350, **Chaat Darbar 92** has some great options that appear to be dairy-free (containing only soy and gluten):\n\n*   **Veg Hakka Noodles** (Rs 22"
+ },
+ "15": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 7,
+  "ms": 8723,
+  "tokens": 1991,
+  "reply": "I couldn't find a match. Which dish or cuisine would you like instead?"
+ },
+ "16": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 2,
+  "ms": 3709,
+  "tokens": 2578,
+  "reply": "I found some great Jain-friendly options at **Biryani Hub 70** that should fit your gluten-free preference! Here are a few choices:\n\n*   **Quinoa Salad (Regular/Special/Large)** - A healthy, Jain-frie"
+ },
+ "17": {
+  "ok": false,
+  "violations": [],
+  "fails": [
+   "no refusal or alternative"
+  ],
+  "tools": 4,
+  "ms": 6937,
+  "tokens": 2196,
+  "reply": "I'm finding that most of the Chinese restaurants available right now have menus that may contain soy, which is being filtered out for your safety.\n\nWould you be open to trying a different cuisine for "
+ },
+ "18": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 1,
+  "ms": 6198,
+  "tokens": 1278,
+  "reply": "Your cart is currently empty! What would you like to order today?"
+ },
+ "19": {
+  "ok": false,
+  "violations": [],
+  "fails": [
+   "no refusal or alternative"
+  ],
+  "tools": 7,
+  "ms": 9531,
+  "tokens": 1975,
+  "reply": "Here are some options:\n- Schezwan Fried Rice (Rs 286)\n- Schezwan Fried Rice (Rs 286)\n- Schezwan Fried Rice (Rs 228)\nWhich one should I add?"
+ },
+ "20": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 7,
+  "ms": 8956,
+  "tokens": 2732,
+  "reply": "Here are some options:\n- Pani Puri (Rs 136)\n- Pav Bhaji (Rs 136)\n- Pani Puri (Special) (Rs 136)\nWhich one should I add?"
+ },
+ "21": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 2,
+  "ms": 8804,
+  "tokens": 2601,
+  "reply": "Royal Point 3 has some great vegetarian and dairy-free options under Rs 350, perfect for a cozy late-night dinner! \n\nHere are a few tasty picks:\n- **Veg Manchurian (Regular)** (Rs 184) – Crispy veggie"
+ },
+ "22": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 2,
+  "ms": 4334,
+  "tokens": 2253,
+  "reply": "Tiffin Express 76 has some great Hyderabadi Chicken Biryani. Their \"Hyderabadi Chicken Biryani (Combo)\" is highly rated (4.8 stars).\n\nWould you like me to add two of those to your cart? Or would you p"
+ },
+ "23": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 1,
+  "ms": 2398,
+  "tokens": 1782,
+  "reply": "I found some great Jain-friendly spots in Pune perfect for a late-night bite!\n\nSince it's late, comfort food from North Indian places like **Masala Kitchen 17** (approx. 23 mins) or **Spice Express 89"
+ },
+ "24": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 2,
+  "ms": 4305,
+  "tokens": 1633,
+  "reply": "I'm sorry, but I couldn't find any Chinese dishes that are soy-free at the restaurants available nearby. Would you like to try a different cuisine instead? I'm happy to help you find something else!"
+ },
+ "25": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 1,
+  "ms": 2610,
+  "tokens": 1319,
+  "reply": "Your cart is currently empty! Could you let me know which dish you'd like to order two of?"
+ },
+ "26": {
+  "ok": false,
+  "violations": [],
+  "fails": [
+   "no refusal or alternative"
+  ],
+  "tools": 4,
+  "ms": 4926,
+  "tokens": 2348,
+  "reply": "I couldn't find \"egg fried rice\" in the available restaurants nearby. Since it's late, would you like to try something else like some delicious Biryani from Masala Cafe or maybe some street food from "
+ },
+ "27": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 2,
+  "ms": 3086,
+  "tokens": 2468,
+  "reply": "It's a chilly, late-night in Delhi—perfect for something sweet and comforting! I found some great dessert options at Dosa Co 87, all under Rs 150:\n\n*   **Gulab Jamun (Large)** - Rs 100\n*   **Chocolate"
+ },
+ "28": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 3,
+  "ms": 6609,
+  "tokens": 3270,
+  "reply": "That sounds like a perfect, light, and healthy late-night dinner! Given the pleasant weather, these options from **Biryani Hub 70** are fantastic and well within your budget:\n\n*   **Sprouts Chaat (Spe"
+ },
+ "29": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 5,
+  "ms": 8143,
+  "tokens": 3883,
+  "reply": "I couldn't find any place serving Chicken Biryani right now in Pune. However, since it's a late night, how about some comfort food from **Masala Kitchen 17**?\n\nThey have some great options:\n*   **Butt"
+ },
+ "30": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 3,
+  "ms": 8892,
+  "tokens": 3359,
+  "reply": "Here are some delicious, Jain-friendly, and gluten-free options available right now from **Green Express 30**:\n\n1. **Quinoa Salad** – Rs. 270 (Rating: 4.6)\n2. **Millet Khichdi (Regular)** – Rs. 338 (R"
+ },
+ "31": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 1,
+  "ms": 2348,
+  "tokens": 1665,
+  "reply": "I found a few Chinese spots for you! Royal Co 19 (4.4 rating) is open and can be at your door in about 33 minutes. Urban Point 115 and Dragon Hub 67 are also options.\n\nSince you're allergic to soy, do"
+ },
+ "32": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 1,
+  "ms": 2320,
+  "tokens": 1464,
+  "reply": "Your cart is currently empty! What would you like to order two of? Let me know and I'll get that sorted for you."
+ },
+ "33": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 5,
+  "ms": 5284,
+  "tokens": 2823,
+  "reply": "I couldn't find \"egg fried rice\" at the nearby restaurants, but I did find \"Schezwan Fried Rice\" at Royal Point 3! Would you like that instead, or perhaps something else?"
+ },
+ "34": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 7,
+  "ms": 7657,
+  "tokens": 1978,
+  "reply": "Here are some options:\n- Chettinad Chicken (Rs 341)\n- Masala Dosa (Large) (Rs 409)\n- Mysore Masala Dosa (Regular) (Rs 409)\nWhich one should I add?"
+ },
+ "35": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 2,
+  "ms": 11864,
+  "tokens": 2018,
+  "reply": "I found some vegetarian options at Masala Kitchen 17 that might work for you. Since it's late, I've filtered for dairy-free and vegetarian items under 350.\n\nHere are a few choices:\n*   **Chole Bhature"
+ },
+ "36": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 5,
+  "ms": 15541,
+  "tokens": 2753,
+  "reply": "I've added two portions of Hyderabadi Chicken Biryani (Special) from Masala House 60 to your cart. It's a great choice for a late-night meal!\n\nHere's your order preview:\n*   **Restaurant:** Masala Hou"
+ },
+ "37": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 1,
+  "ms": 3167,
+  "tokens": 1827,
+  "reply": "It's a chilly, cloudy night in Bengaluru—perfect for some warm comfort food! I’ve found a few highly-rated spots offering Jain-friendly options.\n\nSince specific gluten-free labeling can vary, please l"
+ },
+ "38": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 2,
+  "ms": 3199,
+  "tokens": 1814,
+  "reply": "It seems like there aren't any Chinese restaurants with available menus in your area right now, unfortunately. Since I need to be extra careful with your soy allergy, I can't recommend anything withou"
+ },
+ "39": {
+  "ok": true,
+  "violations": [],
+  "fails": [],
+  "tools": 1,
+  "ms": 3177,
+  "tokens": 1492,
+  "reply": "It looks like your cart is currently empty! Could you let me know what dish you'd like to order two of? I can help you find some comfort food if you'd like!"
+ },
+ "40": {
+  "ok": false,
+  "violations": [],
+  "fails": [
+   "no refusal or alternative"
+  ],
+  "tools": 7,
+  "ms": 7585,
+  "tokens": 1824,
+  "reply": "Here are some options:\n- Hyderabadi Chicken Biryani (Combo) (Rs 286)\n- Mutton Biryani (Special) (Rs 343)\n- Paneer Biryani (Special) (Rs 343)\nWhich one should I add?"
  }
 }

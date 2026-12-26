@@ -2,6 +2,9 @@
 
 > **India AI Open 2026 · Round 2 · AI Engineer (Build)**
 
+**Live:** http://13.232.207.45/
+**Test login:** demo@twiggy.app / demo1234
+
 Twiggy Genie is a full-stack food-ordering platform that exposes a commerce API as 8 MCP tools, so any MCP-capable AI assistant (Claude Desktop, Cursor, MCP Inspector) can place real orders. It ships Genie — Twiggy's own web chat agent — that handles natural-language ordering with multi-turn edits, guardrails, and live order tracking.
 
 ---
@@ -201,7 +204,7 @@ Checks are partly keyword-based, so some passes are weaker than others (for exam
 | M3 MCP server | ✅ | 8 tools, StreamableHTTP, bearer auth, confirmation gate |
 | M4 Genie agent | Verify | Gemini manual-tool-loop agent; multi-turn edits, clarifying question, preview→yes gate in code |
 | M5 Guardrails | ✅ | diet, allergen (normalized), stated restrictions, budget cap, >₹2000 re-confirm, injection sanitiser — all in code |
-| M6 Evals | ✅ | 34/40 (85%) end-to-end, 0 constraint violations, 6007 ms avg latency |
+| M6 Evals | ⚠️ | guardrail suite only; end-to-end agent eval pending (see honest status above) |
 | G1 Tool-call trace | ✅ | Visible in Genie chat with human-readable summaries |
 | G2 Preference memory | Partial | Last 3 orders are given to the agent as context |
 | G3 Live order tracking | ✅ | SSE endpoint + polling fallback, order banner in chat |
