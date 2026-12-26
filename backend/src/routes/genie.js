@@ -39,7 +39,7 @@ const router = express.Router();
 
 const GEMINI_PRIMARY  = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 const GEMINI_FALLBACK = process.env.GEMINI_FALLBACK_MODEL || 'gemini-3.1-flash-lite';
-const CALL_TIMEOUT_MS = 15000;
+const CALL_TIMEOUT_MS = 30000;
 const MCP_URL        = `http://localhost:${process.env.PORT || 3001}/mcp`;
 const SELF_API       = `http://localhost:${process.env.PORT || 3001}`;
 const MAX_TOOL_ROUNDS = 6;
@@ -325,8 +325,7 @@ async function runTurn(userId, bearerToken, message, emit) {
 
         let callArgs = args;
         if (name === 'add_to_cart') { // I6: merge stated restrictions
-          const modelRs = Array.isArray(args?.restrictions) ? args.restrictions : [];
-          const merged = [...modelRs, ...statedRestrictions];
+                    const merged = statedRestrictions; // never trust model-supplied restrictions
           const seen = new Set();
           const dedup = merged.filter(r => {
             const k = r?.type + ':' + String(r?.value).toLowerCase();
