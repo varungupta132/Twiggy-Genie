@@ -54,5 +54,15 @@ export const api = {
   genieChat: (message, reset = false) =>
     apiFetch('/genie/chat', { method: 'POST', body: JSON.stringify({ message, reset }) }),
   genieHistory: () => apiFetch('/genie/history'),
-  genieReset: () => apiFetch('/genie/chat', { method: 'DELETE' })
+  genieReset: () => apiFetch('/genie/chat', { method: 'DELETE' }),
+
+  // Context (time + weather)
+  getContext: () => apiFetch('/context'),
+
+  // Group orders
+  createGroup: (name = 'Group Order') => apiFetch('/group/create', { method: 'POST', body: JSON.stringify({ name }) }),
+  joinGroup: (sessionId) => apiFetch(`/group/${sessionId}/join`, { method: 'POST', body: '{}' }),
+  addToGroup: (sessionId, dish_id, quantity = 1) => apiFetch(`/group/${sessionId}/add`, { method: 'POST', body: JSON.stringify({ dish_id, quantity }) }),
+  getGroup: (sessionId) => apiFetch(`/group/${sessionId}`),
+  checkoutGroup: (sessionId) => apiFetch(`/group/${sessionId}/checkout`, { method: 'POST', body: '{}' }),
 };

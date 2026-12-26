@@ -22,6 +22,9 @@ const cartRouter = require('./routes/cart');
 const ordersRouter = require('./routes/orders');
 const genieRouter = require('./routes/genie');
 const mcpRouter = require('./routes/mcp');
+const groupRouter = require('./routes/group');
+const { getTimeWeatherContext } = require('./middleware/context');
+const { authenticateToken } = require('./middleware/auth');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -41,6 +44,18 @@ app.use('/api/restaurants', restaurantsRouter);
 app.use('/api/cart', cartRouter);
 app.use('/api/orders', ordersRouter);
 app.use('/api/genie', genieRouter);
+app.use('/api/group', groupRouter);
+
+// Context endpoint (time + weather for frontend chips)
+app.get('/api/context', authenticateToken, async (req, res) => {
+  try {
+    const city = req.user?.city || 'Bengaluru';
+    const ctx = await getTimeWeatherContext(city);
+    res.json(ctx);
+  } catch (e) {
+    res.json({ timeOfDay: 'dinner', temp: null, condition: null, suggestions: [] });
+  }
+});
 
 // MCP endpoint on the SAME origin — one public URL serves API + MCP + web.
 app.use('/mcp', mcpRouter);

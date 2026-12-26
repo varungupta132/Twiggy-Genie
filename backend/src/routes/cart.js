@@ -275,7 +275,9 @@ router.delete('/items/:itemId', authenticateToken, async (req, res) => {
 async function addRestrictions(userId, incoming) {
   const db = getDb();
   const cart = await getOrCreateCart(db, userId);
-  const merged = mergeRestrictions(parseRestrictions(cart.restrictions), incoming);
+  // A newly typed budget or time limit replaces the old one, so the user can raise it.
+  const replaced = new Set(incoming.filter(r => r.type === 'budget' || r.type === 'eta').map(r => r.type));
+  const merged = mergeRestrictions(parseRestrictions(cart.restrictions).filter(r => !replaced.has(r.type)), incoming);
   await db.execute({ sql: 'UPDATE carts SET restrictions=? WHERE id=?', args: [JSON.stringify(merged), cart.id] });
 }
 

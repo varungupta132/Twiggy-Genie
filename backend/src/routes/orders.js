@@ -76,7 +76,7 @@ async function advanceOrders() {
     }
   }
 }
-setInterval(() => advanceOrders().catch(e => console.error('Order simulator:', e.message)), 3000).unref();
+setInterval(() => advanceOrders().catch(e => console.error('Order simulator:', e.message)), 1000).unref();
 
 // POST /api/orders/preview
 router.post('/preview', authenticateToken, async (req, res) => {
