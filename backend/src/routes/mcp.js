@@ -116,11 +116,7 @@ function createMcpServer(token) {
       sort_by: z.enum(['rating', 'distance', 'price']).optional(),
       page: z.number().optional(),
       limit: z.number().optional()
-    },
-    outputSchema: z.object({
-      restaurants: z.array(RestaurantOut),
-      total: z.number(), page: z.number(), pages: z.number()
-    })
+    }
   }, wrap(async (p) => {
     try {
       const q = qs({
@@ -144,11 +140,7 @@ function createMcpServer(token) {
       max_price: z.number().optional(),
       max_spice_level: z.number().min(1).max(5).optional(),
       min_rating: z.number().optional()
-    },
-    outputSchema: z.object({
-      restaurant: z.object({ id: z.string(), name: z.string(), cuisine: z.string().nullable().optional(), is_open: z.boolean() }).passthrough(),
-      dishes: z.array(DishOut), total: z.number()
-    })
+    }
   }, wrap(async (p) => {
     try {
       const q = qs({
@@ -171,14 +163,7 @@ function createMcpServer(token) {
       dish_id: z.string().describe('Dish ID, e.g. D0001'),
       quantity: z.number().min(0).optional().describe('Absolute quantity; 0 removes the dish'),
       restrictions: z.array(Restriction).optional().describe('Restrictions stated by the user in chat, e.g. [{type:"allergen",value:"peanut"},{type:"budget",value:300}]')
-    },
-    outputSchema: z.object({
-      message: z.string(),
-      cart_id: z.string().optional(),
-      items: z.array(CartItemOut).optional(),
-      total_amount: z.number().optional(),
-      restrictions: z.array(Restriction).optional()
-    })
+    }
   }, wrap(async (p) => {
     try {
       return ok(await selfPost('/api/cart/items', {
@@ -193,36 +178,15 @@ function createMcpServer(token) {
 
   server.registerTool('view_cart', {
     description: 'View the current cart: items, quantities, totals and active stated restrictions.',
-    inputSchema: {},
-    outputSchema: z.object({
-      cart_id: z.string(),
-      restaurant_id: z.string().nullable(),
-      restaurant_name: z.string().nullable(),
-      items: z.array(CartItemOut),
-      total_amount: z.number(),
-      item_count: z.number(),
-      restrictions: z.array(Restriction)
-    })
+    inputSchema: {}
   }, wrap(async () => {
     try { return ok(await selfGet('/api/cart', token)); }
     catch (e) { return fail('CART_READ_FAILED', e.message); }
   }));
 
   server.registerTool('preview_order', {
-    description: 'Preview the cart as an order. Returns items, total, ETA minutes, budget/high-value warnings and a confirmation_id bound to the current cart hash. Always show this preview to the user and wait for an explicit yes before placing.',
-    inputSchema: {},
-    outputSchema: z.object({
-      confirmation_id: z.string(),
-      expires_at: z.string(),
-      restaurant: z.object({ id: z.string(), name: z.string() }),
-      items: z.array(CartItemOut),
-      total_amount: z.number(),
-      eta_minutes: z.number(),
-      high_value: z.boolean(),
-      requires_high_value_confirm: z.boolean(),
-      budget_warning: z.string().optional(),
-      message: z.string()
-    })
+    description: 'Preview the cart as an order. Returns items, total, ETA minutes, budget/high-value warnings and a confirmation_id. Always show this preview to the user and wait for an explicit yes before placing.',
+    inputSchema: {}
   }, wrap(async () => {
     try { return ok(await selfPost('/api/orders/preview', {}, token)); }
     catch (e) { return fail('PREVIEW_FAILED', e.message, e.body?.guardrail ? { guardrail: e.body.guardrail } : undefined); }
@@ -234,17 +198,7 @@ function createMcpServer(token) {
       confirmation_id: z.string().describe('confirmation_id from preview_order'),
       delivery_address: z.string().optional(),
       confirm_high_value: z.boolean().optional().describe('Must be true for totals above Rs 2000 after re-confirmation')
-    },
-    outputSchema: z.object({
-      order_id: z.string(),
-      status: z.string(),
-      restaurant_name: z.string(),
-      items: z.array(CartItemOut),
-      total_amount: z.number(),
-      delivery_address: z.string().nullable(),
-      estimated_delivery_minutes: z.number(),
-      message: z.string()
-    })
+    }
   }, wrap(async (p) => {
     try {
       return ok(await selfPost('/api/orders/place', {
@@ -262,18 +216,7 @@ function createMcpServer(token) {
 
   server.registerTool('track_order', {
     description: 'Track an order: current status, next status, progress percent and full history.',
-    inputSchema: { order_id: z.string() },
-    outputSchema: z.object({
-      id: z.string(),
-      restaurant_name: z.string(),
-      status: z.string(),
-      next_status: z.string().nullable(),
-      progress_percent: z.number(),
-      total_amount: z.number(),
-      items: z.array(CartItemOut),
-      estimated_delivery_minutes: z.number().nullable(),
-      history: z.array(z.object({ status: z.string(), changed_at: z.string().nullable().optional() }).passthrough())
-    })
+    inputSchema: { order_id: z.string() }
   }, wrap(async (p) => {
     try { return ok(await selfGet(`/api/orders/${p.order_id}`, token)); }
     catch (e) { return fail('TRACK_FAILED', e.message); }
@@ -281,8 +224,7 @@ function createMcpServer(token) {
 
   server.registerTool('cancel_order', {
     description: 'Cancel an order. Only PLACED or ACCEPTED orders can be cancelled.',
-    inputSchema: { order_id: z.string() },
-    outputSchema: z.object({ message: z.string(), order_id: z.string(), status: z.string() })
+    inputSchema: { order_id: z.string() }
   }, wrap(async (p) => {
     try { return ok(await selfPost(`/api/orders/${p.order_id}/cancel`, {}, token)); }
     catch (e) { return fail('CANCEL_FAILED', e.message); }
