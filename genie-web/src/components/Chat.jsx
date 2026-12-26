@@ -129,6 +129,9 @@ export default function Chat({ user, onCartUpdate }) {
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
 
+  // Voice starts in English and follows the language of the user's latest message.
+  const langRef = useRef('en-IN');
+
   // ── Speak then auto-listen ────────────────────────────────────────────────
   const speakAndListen = useCallback((text) => {
     if (!window.speechSynthesis) return;
@@ -136,7 +139,7 @@ export default function Chat({ user, onCartUpdate }) {
     setVoiceMode('speaking');
 
     const utt = new SpeechSynthesisUtterance(stripForSpeech(text));
-    utt.lang = 'hi-IN';
+    utt.lang = /[\u0900-\u097F]/.test(text) ? 'hi-IN' : 'en-IN';
     utt.rate = 1.05;
 
     utt.onend = () => {
@@ -168,7 +171,7 @@ export default function Chat({ user, onCartUpdate }) {
     }
 
     const rec = new SpeechRecognition();
-    rec.lang = 'hi-IN';
+    rec.lang = langRef.current;
     rec.interimResults = true;
     rec.continuous = false; // one utterance at a time for reliability
     rec.maxAlternatives = 1;
@@ -225,7 +228,7 @@ export default function Chat({ user, onCartUpdate }) {
       voiceEnabledRef.current = true;
       setVoiceEnabled(true);
       // Speak welcome and then start listening
-      const welcome = 'Haan bolo! Main sun raha hoon.';
+      const welcome = "Go ahead, I'm listening.";
       speakAndListen(welcome);
     }
   }, [voiceEnabled, speakAndListen]);
@@ -242,6 +245,7 @@ export default function Chat({ user, onCartUpdate }) {
     try { recognitionRef.current?.stop(); } catch {}
     window.speechSynthesis?.cancel();
 
+    langRef.current = /[\u0900-\u097F]|\b(hai|karo|kar do|mujhe|chahiye|kya|khana|andar|batao|mangao)\b/i.test(text) ? 'hi-IN' : 'en-IN';
     const typingId = `t-${Date.now()}`;
     const fired = { done: false };
 
